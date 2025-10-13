@@ -5914,11 +5914,12 @@ function handleFileSelection(event) {
 
 function showFilePreview() {
     const filePreview = document.getElementById('file-preview');
-    const fileList = document.getElementById('file-list');
+    const fileName = document.getElementById('file-name');
+    const removeFileBtn = document.getElementById('remove-file');
     
-    // Safety check: Modern UI may not have these elements
-    if (!filePreview || !fileList) {
-        console.log('📎 File preview elements not found (modern UI may handle this differently)');
+    // Check if modern UI elements exist
+    if (!filePreview) {
+        console.log('📎 File preview element not found');
         return;
     }
     
@@ -5927,38 +5928,20 @@ function showFilePreview() {
         return;
     }
     
+    // Modern UI: Show first file only (simplified preview)
     filePreview.classList.remove('hidden');
-    fileList.innerHTML = '';
     
-    currentFiles.forEach((file, index) => {
-        const fileItem = document.createElement('div');
-        fileItem.className = 'flex items-center justify-between p-2 bg-gray-50 rounded-lg';
-        
-        const fileIcon = getFileIcon(file.type);
-        
-        fileItem.innerHTML = `
-            <div class="flex items-center space-x-3">
-                <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                    ${fileIcon}
-                </div>
-                <div>
-                    <p class="text-sm font-medium text-gray-900">${file.name}</p>
-                    <p class="text-xs text-gray-500">${formatFileSize(file.size)}</p>
-                </div>
-            </div>
-            <button type="button" class="remove-file-btn text-red-500 hover:text-red-700" data-index="${index}">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                </svg>
-            </button>
-        `;
-        
-        fileList.appendChild(fileItem);
-        
-        // Add remove button event listener
-        const removeBtn = fileItem.querySelector('.remove-file-btn');
-        removeBtn.addEventListener('click', () => removeFileByIndex(index));
-    });
+    if (fileName) {
+        const file = currentFiles[0];
+        const fileCount = currentFiles.length > 1 ? ` (+${currentFiles.length - 1} more)` : '';
+        fileName.textContent = `${file.name}${fileCount}`;
+    }
+    
+    // Add remove button event listener (once)
+    if (removeFileBtn && !removeFileBtn.hasAttribute('data-listener')) {
+        removeFileBtn.setAttribute('data-listener', 'true');
+        removeFileBtn.addEventListener('click', removeAllFiles);
+    }
 }
 
 function getFileIcon(fileType) {
