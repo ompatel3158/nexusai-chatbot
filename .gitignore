@@ -10,6 +10,8 @@ ENV/
 *.egg-info/
 dist/
 build/
+chatbot hackathon/venv/
+**/venv/
 
 # Environment variables
 .env
