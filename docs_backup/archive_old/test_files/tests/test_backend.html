@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Backend Connection Test</title>
+</head>
+<body>
+    <h1>Backend Connection Test</h1>
+    <div id="results"></div>
+
+    <script>
+        const BACKEND_API_URL = 'http://localhost:5000/api';
+        
+        async function testBackendConnection() {
+            const results = document.getElementById('results');
+            
+            try {
+                // Test health endpoint
+                const healthResponse = await fetch('http://localhost:5000/health');
+                if (healthResponse.ok) {
+                    const healthData = await healthResponse.json();
+                    results.innerHTML += '<p>✅ Health check passed: ' + healthData.status + '</p>';
+                } else {
+                    results.innerHTML += '<p>❌ Health check failed: ' + healthResponse.status + '</p>';
+                    return;
+                }
+                
+                // Test Gemini API
+                const testResponse = await fetch(`${BACKEND_API_URL}/gemini`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        model: 'gemini-2.0-flash',
+                        messages: [{ role: 'user', content: 'Say hello!' }],
+                        options: { max_tokens: 50 }
+                    })
+                });
+                
+                if (testResponse.ok) {
+                    const testData = await testResponse.json();
+                    if (testData.success) {
+                        results.innerHTML += '<p>✅ Gemini API test passed</p>';
+                        results.innerHTML += '<p>Response: ' + testData.data.response + '</p>';
+                    } else {
+                        results.innerHTML += '<p>❌ Gemini API test failed: ' + testData.error + '</p>';
+                    }
+                } else {
+                    results.innerHTML += '<p>❌ Gemini API test failed: HTTP ' + testResponse.status + '</p>';
+                }
+                
+                results.innerHTML += '<p>🎉 All tests completed!</p>';
+                
+            } catch (error) {
+                results.innerHTML += '<p>❌ Connection error: ' + error.message + '</p>';
+            }
+        }
+        
+        // Run tests when page loads
+        testBackendConnection();
+    </script>
+</body>
+</html>

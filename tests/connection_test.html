@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>🔧 Server Connection Test</title>
+    <style>
+        body { 
+            font-family: Arial; 
+            margin: 40px; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255,255,255,0.1);
+            padding: 30px;
+            border-radius: 15px;
+        }
+        button {
+            padding: 15px 30px;
+            font-size: 16px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px;
+        }
+        button:hover { background: #45a049; }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 5px;
+            min-height: 50px;
+            white-space: pre-wrap;
+        }
+        .success { background: rgba(76, 175, 80, 0.3) !important; }
+        .error { background: rgba(244, 67, 54, 0.3) !important; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 AI Server Connection Test</h1>
+        
+        <div style="background: #f44336; padding: 10px; border-radius: 5px; margin: 20px 0;">
+            <strong>🚨 DEBUGGING CONNECTION ISSUES</strong>
+        </div>
+        
+        <h2>Test Connection Methods:</h2>
+        
+        <button onclick="testFetch()">Test Fetch API</button>
+        <button onclick="testXHR()">Test XMLHttpRequest</button>
+        <button onclick="testAllPorts()">Test All Ports</button>
+        <button onclick="testLocalhost()">Test Localhost Variants</button>
+        
+        <div id="result" class="result">Click a button to start testing...</div>
+        
+        <script>
+            const log = (message) => {
+                const result = document.getElementById('result');
+                result.textContent += new Date().toLocaleTimeString() + ': ' + message + '\n';
+                result.scrollTop = result.scrollHeight;
+            };
+            
+            const clearLog = () => {
+                document.getElementById('result').textContent = '';
+                document.getElementById('result').className = 'result';
+            };
+            
+            const setSuccess = () => {
+                document.getElementById('result').className = 'result success';
+            };
+            
+            const setError = () => {
+                document.getElementById('result').className = 'result error';
+            };
+            
+            async function testFetch() {
+                clearLog();
+                log('🧪 Testing Fetch API...');
+                
+                const urls = [
+                    'http://localhost:8000/health',
+                    'http://127.0.0.1:8000/health',
+                    'http://localhost:8000/',
+                    'http://127.0.0.1:8000/'
+                ];
+                
+                for (const url of urls) {
+                    try {
+                        log(`⏳ Fetching: ${url}`);
+                        const response = await fetch(url, { 
+                            method: 'GET',
+                            mode: 'cors',
+                            cache: 'no-cache'
+                        });
+                        
+                        if (response.ok) {
+                            const data = await response.text();
+                            log(`✅ SUCCESS: ${url}`);
+                            log(`📄 Response: ${data.substring(0, 200)}...`);
+                            setSuccess();
+                            return;
+                        } else {
+                            log(`❌ HTTP Error: ${response.status} ${response.statusText}`);
+                        }
+                    } catch (error) {
+                        log(`❌ Fetch Error: ${error.message}`);
+                        log(`🔍 Error type: ${error.name}`);
+                    }
+                }
+                setError();
+                log('🚨 All fetch attempts failed!');
+            }
+            
+            async function testXHR() {
+                clearLog();
+                log('🧪 Testing XMLHttpRequest...');
+                
+                return new Promise((resolve) => {
+                    const xhr = new XMLHttpRequest();
+                    xhr.timeout = 5000;
+                    
+                    xhr.onload = function() {
+                        log(`✅ XHR SUCCESS: Status ${this.status}`);
+                        log(`📄 Response: ${this.responseText.substring(0, 200)}...`);
+                        setSuccess();
+                        resolve();
+                    };
+                    
+                    xhr.onerror = function() {
+                        log(`❌ XHR Network Error`);
+                        setError();
+                        resolve();
+                    };
+                    
+                    xhr.ontimeout = function() {
+                        log(`⏰ XHR Timeout`);
+                        setError();
+                        resolve();
+                    };
+                    
+                    try {
+                        xhr.open('GET', 'http://localhost:8000/health');
+                        xhr.send();
+                    } catch (error) {
+                        log(`❌ XHR Exception: ${error.message}`);
+                        setError();
+                        resolve();
+                    }
+                });
+            }
+            
+            async function testAllPorts() {
+                clearLog();
+                log('🧪 Testing Multiple Ports...');
+                
+                const ports = [8000, 5000, 3000, 8080];
+                
+                for (const port of ports) {
+                    try {
+                        log(`⏳ Testing port ${port}...`);
+                        const response = await fetch(`http://localhost:${port}/health`, {
+                            method: 'GET',
+                            timeout: 2000
+                        });
+                        
+                        if (response.ok) {
+                            const data = await response.text();
+                            log(`✅ Port ${port} is working!`);
+                            log(`📄 Response: ${data.substring(0, 100)}...`);
+                            setSuccess();
+                            return;
+                        }
+                    } catch (error) {
+                        log(`❌ Port ${port}: ${error.message}`);
+                    }
+                }
+                setError();
+                log('🚨 No working ports found!');
+            }
+            
+            async function testLocalhost() {
+                clearLog();
+                log('🧪 Testing Localhost Variants...');
+                
+                const hosts = [
+                    'localhost:8000',
+                    '127.0.0.1:8000',
+                    '0.0.0.0:8000'
+                ];
+                
+                for (const host of hosts) {
+                    try {
+                        log(`⏳ Testing ${host}...`);
+                        const response = await fetch(`http://${host}/health`);
+                        
+                        if (response.ok) {
+                            const data = await response.text();
+                            log(`✅ ${host} is working!`);
+                            log(`📄 Response: ${data.substring(0, 100)}...`);
+                            setSuccess();
+                            return;
+                        }
+                    } catch (error) {
+                        log(`❌ ${host}: ${error.message}`);
+                    }
+                }
+                setError();
+                log('🚨 No working hosts found!');
+            }
+            
+            // Auto-test on load
+            window.onload = function() {
+                log('🚀 Page loaded. Ready for testing.');
+                log('💡 Try starting your server and then click "Test Fetch API"');
+                log('');
+                log('🔍 Expected server output should be:');
+                log('   ✅ Server SUCCESSFULLY started on 0.0.0.0:8000');
+                log('');
+            };
+        </script>
+    </div>
+</body>
+</html>

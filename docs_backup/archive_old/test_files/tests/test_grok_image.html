@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grok-4-Fast Image Analysis Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-8">
+    <div class="max-w-2xl mx-auto bg-white rounded-lg shadow-md p-6">
+        <h1 class="text-2xl font-bold mb-6">🧪 Grok-4-Fast Image Analysis Test</h1>
+        
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold mb-3">Test with Sample Image</h2>
+            <button onclick="testSampleImage()" 
+                    class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                Test with Nature Boardwalk Image
+            </button>
+        </div>
+        
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold mb-3">Upload Your Own Image</h2>
+            <input type="file" id="imageInput" accept="image/*" 
+                   class="mb-3 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+            <input type="text" id="promptInput" placeholder="What do you want to ask about the image?" 
+                   value="What is in this image? Describe it in detail."
+                   class="w-full px-3 py-2 border rounded-lg mb-3">
+            <button onclick="testUploadedImage()" 
+                    class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+                Analyze Uploaded Image
+            </button>
+        </div>
+        
+        <div id="results" class="mt-6 p-4 bg-gray-50 rounded-lg hidden">
+            <h3 class="font-semibold mb-2">Results:</h3>
+            <div id="resultContent" class="whitespace-pre-wrap text-sm"></div>
+        </div>
+        
+        <div id="loading" class="mt-6 text-center hidden">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+            <p class="mt-2 text-gray-600">Analyzing image with Grok-4-Fast...</p>
+        </div>
+    </div>
+
+    <script>
+        async function testSampleImage() {
+            const prompt = "What is in this image? Describe it in detail.";
+            const imageUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/Gfp-wisconsin-madison-the-nature-boardwalk.jpg/2560px-Gfp-wisconsin-madison-the-nature-boardwalk.jpg";
+            
+            await testGrokImageAnalysis(prompt, imageUrl);
+        }
+        
+        async function testUploadedImage() {
+            const fileInput = document.getElementById('imageInput');
+            const promptInput = document.getElementById('promptInput');
+            
+            if (!fileInput.files[0]) {
+                alert('Please select an image file first.');
+                return;
+            }
+            
+            const file = fileInput.files[0];
+            const prompt = promptInput.value || "What is in this image?";
+            
+            // Convert file to base64
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                const base64Data = e.target.result;
+                await testGrokImageAnalysis(prompt, base64Data);
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        async function testGrokImageAnalysis(prompt, imageSource) {
+            const loadingDiv = document.getElementById('loading');
+            const resultsDiv = document.getElementById('results');
+            const resultContent = document.getElementById('resultContent');
+            
+            // Show loading
+            loadingDiv.classList.remove('hidden');
+            resultsDiv.classList.add('hidden');
+            
+            try {
+                console.log('🧪 Testing Grok-4-Fast image analysis...');
+                
+                const payload = {
+                    model: "x-ai/grok-4-fast:free",
+                    messages: [
+                        {
+                            role: "user",
+                            content: [
+                                {
+                                    type: "text",
+                                    text: prompt
+                                },
+                                {
+                                    type: "image_url",
+                                    image_url: {
+                                        url: imageSource
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    options: {
+                        temperature: 0.7,
+                        max_tokens: 1000
+                    }
+                };
+                
+                console.log('📡 Sending request to backend...', payload);
+                
+                const response = await fetch('http://localhost:5000/api/openrouter', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+                
+                console.log('📡 Response status:', response.status);
+                
+                const data = await response.json();
+                console.log('📦 Response data:', data);
+                
+                if (data.success) {
+                    resultContent.textContent = `✅ Success!\n\nGrok-4-Fast Response:\n${data.response}`;
+                    resultsDiv.classList.remove('hidden');
+                } else {
+                    resultContent.textContent = `❌ Error: ${data.error || 'Unknown error'}`;
+                    resultsDiv.classList.remove('hidden');
+                }
+                
+            } catch (error) {
+                console.error('❌ Test failed:', error);
+                resultContent.textContent = `❌ Test failed: ${error.message}`;
+                resultsDiv.classList.remove('hidden');
+            } finally {
+                loadingDiv.classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>

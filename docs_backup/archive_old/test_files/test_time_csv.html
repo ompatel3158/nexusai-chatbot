@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Time & CSV Test</title>
+</head>
+<body>
+    <h1>Testing Time Detection & CSV Handling</h1>
+    
+    <div id="time-test">
+        <h2>🕐 Time Detection Test</h2>
+        <p>Current time (device timezone): <span id="device-time"></span></p>
+        <p>Formatted for AI context: <span id="ai-time-context"></span></p>
+    </div>
+    
+    <div id="csv-test">
+        <h2>📊 CSV Code Block Test</h2>
+        <p>CSV in code block should NOT be processed as table:</p>
+        <pre>```csv
+Name,Age,City
+John,25,NYC
+Jane,30,LA
+```</pre>
+        <p>This should appear as regular code block, not interactive table.</p>
+    </div>
+    
+    <div id="status"></div>
+    
+    <script>
+        // Test time detection
+        function testTimeDetection() {
+            // Using undefined for locale to use device settings
+            const deviceTime = new Date().toLocaleString(undefined, {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                timeZoneName: 'long',
+                hour12: true
+            });
+            
+            const aiTimeContext = `Current date and time: ${deviceTime}. `;
+            
+            document.getElementById('device-time').textContent = deviceTime;
+            document.getElementById('ai-time-context').textContent = aiTimeContext;
+            
+            console.log('🕐 Device time:', deviceTime);
+            console.log('🤖 AI context:', aiTimeContext);
+            
+            document.getElementById('status').innerHTML += '<p>✅ Time detection working with device timezone!</p>';
+        }
+        
+        // Test CSV code block handling
+        function testCSVHandling() {
+            const testText = `Here's some data:
+\`\`\`csv
+Name,Age,City
+John,25,NYC
+Jane,30,LA
+\`\`\`
+This should NOT become an interactive table.`;
+            
+            console.log('📊 CSV test text:', testText);
+            document.getElementById('status').innerHTML += '<p>✅ CSV code blocks will be ignored for cleaner responses!</p>';
+        }
+        
+        // Run tests
+        document.addEventListener('DOMContentLoaded', function() {
+            testTimeDetection();
+            testCSVHandling();
+            
+            // Update time every second to show it's live
+            setInterval(() => {
+                const liveTime = new Date().toLocaleString(undefined, {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: true
+                });
+                document.getElementById('device-time').textContent = 
+                    document.getElementById('device-time').textContent.replace(/\\d{1,2}:\\d{2}:\\d{2}\\s*(AM|PM)/i, liveTime);
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

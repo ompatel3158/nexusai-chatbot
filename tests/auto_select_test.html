@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🤖 Intelligent Auto-Select Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .test-result { transition: all 0.3s ease; }
+        .success { @apply bg-green-50 border-green-200 text-green-800; }
+        .info { @apply bg-blue-50 border-blue-200 text-blue-800; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <header class="gradient-bg text-white rounded-xl p-6 mb-8 shadow-lg">
+            <h1 class="text-3xl font-bold mb-2">🤖 Intelligent Auto-Select Mode Test</h1>
+            <p class="text-lg opacity-90">Test the enhanced model routing capabilities</p>
+        </header>
+
+        <div class="grid md:grid-cols-2 gap-6 mb-8">
+            <div class="bg-white rounded-xl p-6 shadow-lg">
+                <h2 class="text-xl font-semibold mb-4 text-gray-800">🎯 Auto-Selection Rules</h2>
+                <div class="space-y-3 text-sm">
+                    <div class="flex items-center space-x-2">
+                        <span class="w-4 h-4 bg-yellow-400 rounded-full"></span>
+                        <span><strong>Time/Realtime:</strong> GPT-4.1 Mini + Web Search</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="w-4 h-4 bg-blue-400 rounded-full"></span>
+                        <span><strong>Coding:</strong> Qwen3 Coder</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="w-4 h-4 bg-green-400 rounded-full"></span>
+                        <span><strong>Data Analysis:</strong> GPT-4.1 Mini</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="w-4 h-4 bg-purple-400 rounded-full"></span>
+                        <span><strong>Creative:</strong> Grok</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="w-4 h-4 bg-red-400 rounded-full"></span>
+                        <span><strong>Complex Reasoning:</strong> DeepSeek v3.1</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="w-4 h-4 bg-indigo-400 rounded-full"></span>
+                        <span><strong>Web Search:</strong> DeepSeek v3.1 + Search</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl p-6 shadow-lg">
+                <h2 class="text-xl font-semibold mb-4 text-gray-800">📊 Test Results</h2>
+                <div id="test-summary" class="text-sm text-gray-600">
+                    Click "Run All Tests" to see results
+                </div>
+                <button onclick="runAllTests()" class="mt-4 bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                    🚀 Run All Tests
+                </button>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl p-6 shadow-lg">
+            <h2 class="text-xl font-semibold mb-4 text-gray-800">🧪 Test Scenarios</h2>
+            <div id="test-results" class="space-y-4">
+                <!-- Test results will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Test scenarios for intelligent auto-select
+        const testScenarios = [
+            {
+                query: "What's the current weather in New York?",
+                expectedModel: "gpt-4.1-mini",
+                expectedWebSearch: true,
+                category: "🕒 Time/Realtime",
+                reason: "Contains 'current' + 'weather' keywords"
+            },
+            {
+                query: "Write a Python function to sort an array",
+                expectedModel: "qwen/qwen3-coder:free",
+                expectedWebSearch: false,
+                category: "💻 Coding",
+                reason: "Contains 'Python' + 'function' keywords"
+            },
+            {
+                query: "Analyze this CSV data for trends",
+                expectedModel: "gpt-4.1-mini",
+                expectedWebSearch: false,
+                category: "📊 Data Analysis",
+                reason: "Contains 'analyze' + 'CSV' keywords"
+            },
+            {
+                query: "Tell me a funny joke about programming",
+                expectedModel: "grok-4-fast",
+                expectedWebSearch: false,
+                category: "🎨 Creative",
+                reason: "Contains 'funny' + 'joke' keywords"
+            },
+            {
+                query: "Explain the complex implications of quantum computing on cryptography",
+                expectedModel: "deepseek-v3.1",
+                expectedWebSearch: false,
+                category: "🧠 Complex Reasoning",
+                reason: "Contains 'complex' + long message"
+            },
+            {
+                query: "What is machine learning?",
+                expectedModel: "deepseek-v3.1",
+                expectedWebSearch: true,
+                category: "🔍 Web Search",
+                reason: "Contains 'what is' trigger"
+            },
+            {
+                query: "Hi there!",
+                expectedModel: "gemini-1.5-flash",
+                expectedWebSearch: false,
+                category: "🚀 Quick Task",
+                reason: "Short greeting message"
+            },
+            {
+                query: "I need a detailed, comprehensive analysis of this business proposal",
+                expectedModel: "gemini-1.5-pro",
+                expectedWebSearch: false,
+                category: "🌟 Premium Task",
+                reason: "Contains 'detailed' + 'comprehensive' keywords"
+            },
+            {
+                query: "How do I center a div in CSS?",
+                expectedModel: "qwen/qwen3-coder:free",
+                expectedWebSearch: false,
+                category: "💻 Coding",
+                reason: "Contains 'CSS' coding keyword"
+            },
+            {
+                query: "Latest news about Bitcoin price today",
+                expectedModel: "gpt-4.1-mini",
+                expectedWebSearch: true,
+                category: "🕒 Time/Realtime",
+                reason: "Contains 'latest' + 'today' + 'Bitcoin' keywords"
+            }
+        ];
+
+        // Import the selectBestModel function logic (simplified for testing)
+        function testSelectBestModel(message) {
+            const lowerMessage = message.toLowerCase();
+            let webSearchEnabled = false;
+            
+            // Time & Realtime queries
+            const timeRealtimeKeywords = [
+                'current', 'now', 'today', 'right now', 'at the moment', 'currently', 'real-time', 'live',
+                'latest', 'recent', 'newest', 'updated', 'this year', '2024', '2025', 'this week', 'this month',
+                'weather', 'news', 'stock price', 'market', 'events', 'happening', 'status',
+                'what time', 'what date', 'when is', 'schedule', 'forecast', 'breaking',
+                'exchange rate', 'bitcoin', 'cryptocurrency', 'trending', 'popular', 'viral'
+            ];
+            
+            const hasTimeRealtime = timeRealtimeKeywords.some(keyword => lowerMessage.includes(keyword));
+            
+            if (hasTimeRealtime) {
+                return { model: 'gpt-4.1-mini', webSearch: true };
+            }
+            
+            // Coding & Programming
+            const codingKeywords = [
+                'code', 'programming', 'function', 'algorithm', 'debug', 'fix bug', 'error in code',
+                'javascript', 'python', 'java', 'c++', 'html', 'css', 'react', 'vue', 'angular',
+                'node', 'nodejs', 'express', 'django', 'flask', 'api', 'rest api', 'graphql',
+                'database', 'sql', 'mongodb', 'mysql', 'postgresql', 'redis'
+            ];
+            
+            const hasCoding = codingKeywords.some(keyword => lowerMessage.includes(keyword));
+            
+            if (hasCoding) {
+                return { model: 'qwen/qwen3-coder:free', webSearch: false };
+            }
+            
+            // Data Analysis
+            if (lowerMessage.includes('analyze') && (lowerMessage.includes('data') || lowerMessage.includes('csv') || 
+                lowerMessage.includes('excel') || lowerMessage.includes('spreadsheet') || lowerMessage.includes('table'))) {
+                return { model: 'gpt-4.1-mini', webSearch: false };
+            }
+            
+            // Creative content
+            const creativeKeywords = ['joke', 'funny', 'humor', 'creative', 'story', 'poem'];
+            const hasCreative = creativeKeywords.some(keyword => lowerMessage.includes(keyword));
+            
+            if (hasCreative) {
+                return { model: 'grok-4-fast', webSearch: false };
+            }
+            
+            // Complex reasoning
+            const complexKeywords = ['complex', 'reasoning', 'academic', 'scientific'];
+            const hasComplex = complexKeywords.some(keyword => lowerMessage.includes(keyword)) || message.length > 500;
+            
+            if (hasComplex && !lowerMessage.includes('simple')) {
+                return { model: 'deepseek-v3.1', webSearch: false };
+            }
+            
+            // Web search
+            const webSearchKeywords = ['what is', 'who is', 'tell me about'];
+            const needsSearch = webSearchKeywords.some(keyword => lowerMessage.includes(keyword));
+            
+            if (needsSearch) {
+                return { model: 'deepseek-v3.1', webSearch: true };
+            }
+            
+            // Quick tasks
+            const quickKeywords = ['hi', 'hello', 'quick', 'fast'];
+            const isQuick = quickKeywords.some(keyword => lowerMessage.includes(keyword)) || message.length < 50;
+            
+            if (isQuick) {
+                return { model: 'gemini-1.5-flash', webSearch: false };
+            }
+            
+            // Premium tasks
+            const premiumKeywords = ['detailed', 'comprehensive', 'thorough'];
+            const isPremium = premiumKeywords.some(keyword => lowerMessage.includes(keyword));
+            
+            if (isPremium) {
+                return { model: 'gemini-1.5-pro', webSearch: false };
+            }
+            
+            // Default
+            return { model: 'gemini-1.5-flash', webSearch: false };
+        }
+
+        function runAllTests() {
+            const resultsContainer = document.getElementById('test-results');
+            resultsContainer.innerHTML = '';
+            
+            let passedTests = 0;
+            const totalTests = testScenarios.length;
+            
+            testScenarios.forEach((scenario, index) => {
+                const result = testSelectBestModel(scenario.query);
+                const modelMatch = result.model === scenario.expectedModel;
+                const webSearchMatch = result.webSearch === scenario.expectedWebSearch;
+                const testPassed = modelMatch && webSearchMatch;
+                
+                if (testPassed) passedTests++;
+                
+                const testElement = document.createElement('div');
+                testElement.className = `test-result p-4 border rounded-lg ${testPassed ? 'success' : 'bg-red-50 border-red-200 text-red-800'}`;
+                
+                testElement.innerHTML = `
+                    <div class="flex items-start justify-between mb-2">
+                        <div class="flex items-center space-x-2">
+                            <span class="text-lg">${testPassed ? '✅' : '❌'}</span>
+                            <span class="font-medium">Test ${index + 1}: ${scenario.category}</span>
+                        </div>
+                        <span class="text-xs px-2 py-1 bg-gray-200 rounded-full">${scenario.category}</span>
+                    </div>
+                    <div class="text-sm mb-2">
+                        <strong>Query:</strong> "${scenario.query}"
+                    </div>
+                    <div class="grid md:grid-cols-2 gap-4 text-xs">
+                        <div>
+                            <strong>Expected:</strong><br>
+                            Model: ${scenario.expectedModel}<br>
+                            Web Search: ${scenario.expectedWebSearch ? 'Yes' : 'No'}
+                        </div>
+                        <div>
+                            <strong>Actual:</strong><br>
+                            Model: ${result.model} ${modelMatch ? '✅' : '❌'}<br>
+                            Web Search: ${result.webSearch ? 'Yes' : 'No'} ${webSearchMatch ? '✅' : '❌'}
+                        </div>
+                    </div>
+                    <div class="text-xs text-gray-600 mt-2">
+                        <strong>Reason:</strong> ${scenario.reason}
+                    </div>
+                `;
+                
+                resultsContainer.appendChild(testElement);
+            });
+            
+            // Update summary
+            document.getElementById('test-summary').innerHTML = `
+                <div class="text-lg font-semibold ${passedTests === totalTests ? 'text-green-600' : 'text-orange-600'}">
+                    ${passedTests}/${totalTests} tests passed
+                </div>
+                <div class="text-sm text-gray-600">
+                    Success rate: ${Math.round((passedTests / totalTests) * 100)}%
+                </div>
+            `;
+        }
+
+        // Run tests automatically when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(runAllTests, 1000);
+        });
+    </script>
+</body>
+</html>

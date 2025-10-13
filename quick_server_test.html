@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quick Server Test</title>
+</head>
+<body>
+    <h1>🧪 Quick Server Connection Test</h1>
+    
+    <div id="results"></div>
+    
+    <script>
+        async function testEndpoints() {
+            const results = document.getElementById('results');
+            
+            // Test health check
+            try {
+                const health = await fetch('http://localhost:5000/health');
+                const healthData = await health.text();
+                results.innerHTML += `<p>✅ Health: ${health.status} - ${healthData}</p>`;
+            } catch (e) {
+                results.innerHTML += `<p>❌ Health: ${e.message}</p>`;
+            }
+            
+            // Test search endpoint
+            try {
+                const search = await fetch('http://localhost:5000/api/search', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({query: 'test search'})
+                });
+                const searchData = await search.json();
+                results.innerHTML += `<p>✅ Search: ${search.status} - ${searchData.success ? 'Success' : searchData.error}</p>`;
+            } catch (e) {
+                results.innerHTML += `<p>❌ Search: ${e.message}</p>`;
+            }
+            
+            // Test Gemini endpoint
+            try {
+                const gemini = await fetch('http://localhost:5000/api/gemini', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        model: 'gemini-1.5-flash',
+                        messages: [{role: 'user', content: 'Hello, are you working?'}]
+                    })
+                });
+                const geminiData = await gemini.json();
+                results.innerHTML += `<p>✅ Gemini: ${gemini.status} - ${geminiData.success ? 'Success' : geminiData.error}</p>`;
+            } catch (e) {
+                results.innerHTML += `<p>❌ Gemini: ${e.message}</p>`;
+            }
+        }
+        
+        testEndpoints();
+    </script>
+</body>
+</html>

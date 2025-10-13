@@ -1,0 +1,18 @@
+# AI Chatbot Hackathon - Python Dependencies
+
+# Core web framework
+flask>=2.3.0
+flask-cors>=4.0.0
+
+# API clients
+requests>=2.31.0
+openai>=1.0.0
+google-generativeai>=0.3.0
+
+# Image generation
+huggingface_hub>=0.17.0
+pillow>=10.0.0
+
+# Utilities
+python-dotenv>=1.0.0
+pyyaml>=6.0.0

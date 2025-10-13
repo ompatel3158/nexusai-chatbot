@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Gemini API Fix Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 8px; }
+        .success { color: green; font-weight: bold; }
+        .error { color: red; font-weight: bold; }
+        .info { color: blue; }
+        button { padding: 10px 15px; margin: 5px; }
+        #response-area { 
+            background: #f5f5f5; 
+            padding: 15px; 
+            border-radius: 8px; 
+            margin: 10px 0; 
+            max-height: 400px; 
+            overflow-y: auto; 
+            white-space: pre-wrap;
+        }
+        .loading { color: orange; }
+    </style>
+</head>
+<body>
+    <h1>🛠️ Gemini API Fix Test</h1>
+    
+    <div class="test-section">
+        <h2>🌟 Server Connection Test</h2>
+        <button onclick="testServerHealth()">Test Server Health</button>
+        <div id="server-status"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>🤖 Gemini API Test</h2>
+        <button onclick="testGeminiAPI()">Test Gemini Chat</button>
+        <button onclick="testGeminiWithModel('gemini-1.5-flash')">Test Gemini 1.5 Flash</button>
+        <button onclick="testGeminiWithModel('gemini-1.5-pro')">Test Gemini 1.5 Pro</button>
+        <div id="gemini-status"></div>
+        <div id="response-area"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>📊 Model Selection Test</h2>
+        <button onclick="testAutoSelection()">Test Auto Model Selection</button>
+        <div id="model-status"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>📋 Debug Log</h2>
+        <div id="debug-log" style="background: #f8f8f8; padding: 10px; max-height: 200px; overflow-y: auto; font-family: monospace; font-size: 12px;"></div>
+        <button onclick="clearLog()">Clear Log</button>
+    </div>
+
+    <script>
+        let debugEntries = [];
+        
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const entry = `[${timestamp}] ${message}`;
+            debugEntries.push(entry);
+            
+            const debugDiv = document.getElementById('debug-log');
+            debugDiv.innerHTML = debugEntries.slice(-15).join('<br>');
+            debugDiv.scrollTop = debugDiv.scrollHeight;
+            
+            console.log(message);
+        }
+        
+        function clearLog() {
+            debugEntries = [];
+            document.getElementById('debug-log').innerHTML = '';
+        }
+        
+        async function testServerHealth() {
+            const statusDiv = document.getElementById('server-status');
+            statusDiv.innerHTML = '<div class="loading">⏳ Testing server connection...</div>';
+            log('Testing server health endpoint...');
+            
+            try {
+                const response = await fetch('http://localhost:5000/health');
+                if (response.ok) {
+                    const data = await response.text();
+                    statusDiv.innerHTML = `<div class="success">✅ Server is healthy! Response: ${data}</div>`;
+                    log('✅ Server health check passed');
+                    return true;
+                } else {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+            } catch (error) {
+                statusDiv.innerHTML = `<div class="error">❌ Server connection failed: ${error.message}</div>`;
+                log(`❌ Server health check failed: ${error.message}`);
+                return false;
+            }
+        }
+        
+        async function testGeminiAPI() {
+            await testGeminiWithModel('gemini-1.5-flash', 'Hello! Can you tell me what time it is?');
+        }
+        
+        async function testGeminiWithModel(model, message = 'Hello! This is a test message.') {
+            const statusDiv = document.getElementById('gemini-status');
+            const responseDiv = document.getElementById('response-area');
+            
+            statusDiv.innerHTML = `<div class="loading">⏳ Testing ${model}...</div>`;
+            responseDiv.innerHTML = 'Waiting for response...';
+            log(`Testing Gemini model: ${model}`);
+            
+            try {
+                const requestData = {
+                    model: model,
+                    messages: [
+                        {
+                            role: 'system',
+                            content: 'You are a helpful assistant. Please respond briefly and clearly.'
+                        },
+                        {
+                            role: 'user',
+                            content: message
+                        }
+                    ],
+                    options: {
+                        temperature: 0.7,
+                        max_tokens: 1000
+                    }
+                };
+                
+                log(`Sending request to /api/gemini with model: ${model}`);
+                
+                const response = await fetch('http://localhost:5000/api/gemini', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestData)
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    statusDiv.innerHTML = `<div class="success">✅ ${model} working! Response received.</div>`;
+                    responseDiv.innerHTML = `Response from ${model}:\\n${data.response || data.message || JSON.stringify(data, null, 2)}`;
+                    log(`✅ ${model} test passed`);
+                } else {
+                    const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+                    throw new Error(`HTTP ${response.status}: ${JSON.stringify(errorData)}`);
+                }
+            } catch (error) {
+                statusDiv.innerHTML = `<div class="error">❌ ${model} failed: ${error.message}</div>`;
+                responseDiv.innerHTML = `Error testing ${model}:\\n${error.message}`;
+                log(`❌ ${model} test failed: ${error.message}`);
+            }
+        }
+        
+        async function testAutoSelection() {
+            const statusDiv = document.getElementById('model-status');
+            statusDiv.innerHTML = '<div class="info">📊 Testing model auto-selection...</div>';
+            log('Testing auto model selection...');
+            
+            const testCases = [
+                { message: 'Hello', expected: 'gemini-1.5-flash' },
+                { message: 'Can you analyze this complex problem?', expected: 'gemini-1.5-pro' },
+                { message: 'What is the latest news?', expected: 'gemini-1.5-flash' },
+                { message: 'Write me some Python code', expected: 'qwen/qwen3-coder:free' }
+            ];
+            
+            let results = [];
+            
+            for (const testCase of testCases) {
+                try {
+                    // Simulate the model selection logic
+                    const selectedModel = selectBestModel(testCase.message);
+                    const status = selectedModel === testCase.expected ? '✅' : '⚠️';
+                    results.push(`${status} "${testCase.message}" → ${selectedModel} (expected: ${testCase.expected})`);
+                    log(`Model selection: "${testCase.message}" → ${selectedModel}`);
+                } catch (error) {
+                    results.push(`❌ Error testing: ${testCase.message}`);
+                    log(`❌ Model selection error: ${error.message}`);
+                }
+            }
+            
+            statusDiv.innerHTML = '<div class="info">Model Selection Results:</div>' + 
+                results.map(r => `<div style="margin-left: 20px; font-size: 14px;">${r}</div>`).join('');
+        }
+        
+        // Simplified model selection for testing
+        function selectBestModel(message) {
+            const lowerMessage = message.toLowerCase();
+            
+            if (lowerMessage.includes('analyze') || lowerMessage.includes('complex')) {
+                return 'gemini-1.5-pro';
+            }
+            
+            if (lowerMessage.includes('code') || lowerMessage.includes('python') || lowerMessage.includes('programming')) {
+                return 'qwen/qwen3-coder:free';
+            }
+            
+            if (lowerMessage.includes('latest') || lowerMessage.includes('news') || lowerMessage.includes('current')) {
+                return 'gemini-1.5-flash';
+            }
+            
+            return 'gemini-1.5-flash';
+        }
+        
+        // Auto-run server health test on page load
+        document.addEventListener('DOMContentLoaded', async () => {
+            log('Page loaded, running initial tests...');
+            const serverOk = await testServerHealth();
+            if (serverOk) {
+                // If server is healthy, test basic Gemini functionality
+                setTimeout(() => testGeminiAPI(), 1000);
+            }
+        });
+    </script>
+</body>
+</html>

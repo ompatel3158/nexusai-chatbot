@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML Debug Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="p-8 bg-gray-100">
+    <h1 class="text-2xl font-bold mb-4">HTML Debug Test</h1>
+    
+    <div class="bg-white p-4 rounded-lg shadow mb-4">
+        <h2 class="text-lg font-semibold mb-2">Test 1: Direct innerHTML</h2>
+        <div id="test1"></div>
+        <button onclick="test1()" class="mt-2 bg-blue-500 text-white px-3 py-1 rounded">Run Test 1</button>
+    </div>
+    
+    <div class="bg-white p-4 rounded-lg shadow mb-4">
+        <h2 class="text-lg font-semibold mb-2">Test 2: With Text Content</h2>
+        <div id="test2"></div>
+        <button onclick="test2()" class="mt-2 bg-blue-500 text-white px-3 py-1 rounded">Run Test 2</button>
+    </div>
+    
+    <div class="bg-white p-4 rounded-lg shadow mb-4">
+        <h2 class="text-lg font-semibold mb-2">Test 3: Escape HTML</h2>
+        <div id="test3"></div>
+        <button onclick="test3()" class="mt-2 bg-blue-500 text-white px-3 py-1 rounded">Run Test 3</button>
+    </div>
+    
+    <script>
+        function test1() {
+            const html = `<button onclick="alert('clicked!')" class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded">Copy</button>`;
+            document.getElementById('test1').innerHTML = html;
+        }
+        
+        function test2() {
+            const html = `<button onclick="alert('clicked!')" class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded">Copy</button>`;
+            document.getElementById('test2').textContent = html; // This will show as text
+        }
+        
+        function test3() {
+            const html = `&lt;button onclick="alert('clicked!')" class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded"&gt;Copy&lt;/button&gt;`;
+            document.getElementById('test3').innerHTML = html; // This will show escaped HTML
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

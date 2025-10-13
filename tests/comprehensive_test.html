@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Time & Search Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 8px; }
+        .success { color: green; }
+        .error { color: red; }
+        .info { color: blue; }
+        #search-history-dropdown {
+            border: 1px solid #ccc;
+            background: white;
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+            position: absolute;
+            z-index: 1000;
+            width: 300px;
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .search-history-item {
+            padding: 8px;
+            cursor: pointer;
+            border-bottom: 1px solid #eee;
+        }
+        .search-history-item:hover {
+            background: #f0f0f0;
+        }
+        #message-input {
+            width: 300px;
+            padding: 8px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔧 Time & Search Functionality Test</h1>
+    
+    <div class="test-section">
+        <h2>⏰ Time Detection Test</h2>
+        <div id="time-results"></div>
+        <button onclick="testTime()">Test Time Detection</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>🔍 Search History Test</h2>
+        <div style="position: relative;">
+            <input type="text" id="message-input" placeholder="Type and press Enter to test search history...">
+            <div id="search-history-dropdown">
+                <div id="search-history-list"></div>
+                <div style="padding: 8px; border-top: 1px solid #eee;">
+                    <button id="clear-history-btn" style="font-size: 12px;">🗑️ Clear History</button>
+                </div>
+            </div>
+        </div>
+        <div id="search-results"></div>
+        <button onclick="testSearchHistory()">Test Search History</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>🌐 Server Connection Test</h2>
+        <div id="server-results"></div>
+        <button onclick="testServer()">Test Server Connection</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>📋 Debug Log</h2>
+        <div id="debug-log" style="background: #f8f8f8; padding: 10px; max-height: 300px; overflow-y: auto; font-family: monospace; font-size: 12px;"></div>
+    </div>
+
+    <script>
+        let debugLog = [];
+        
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = `[${timestamp}] ${message}`;
+            debugLog.push(logEntry);
+            
+            const debugDiv = document.getElementById('debug-log');
+            debugDiv.innerHTML = debugLog.slice(-20).join('<br>'); // Show last 20 entries
+            debugDiv.scrollTop = debugDiv.scrollHeight;
+            
+            console.log(message);
+        }
+
+        // Search History Class
+        class SearchHistory {
+            constructor() {
+                this.maxHistory = 50;
+                this.storageKey = 'chatbot_search_history';
+                log('SearchHistory class initialized');
+            }
+            
+            getHistory() {
+                try {
+                    const history = JSON.parse(localStorage.getItem(this.storageKey)) || [];
+                    log(`Retrieved ${history.length} items from search history`);
+                    return history;
+                } catch (error) {
+                    log(`Error getting history: ${error.message}`, 'error');
+                    return [];
+                }
+            }
+            
+            addSearch(query) {
+                if (!query || query.trim().length < 2) return;
+                
+                log(`Adding search: "${query}"`);
+                
+                let history = this.getHistory();
+                const cleanQuery = query.trim();
+                
+                // Remove duplicate if exists
+                history = history.filter(item => item.query !== cleanQuery);
+                
+                // Add to beginning
+                history.unshift({
+                    query: cleanQuery,
+                    timestamp: Date.now(),
+                    date: new Date().toLocaleString()
+                });
+                
+                // Keep only recent searches
+                history = history.slice(0, this.maxHistory);
+                
+                localStorage.setItem(this.storageKey, JSON.stringify(history));
+                log(`Search history updated, total: ${history.length} items`);
+            }
+            
+            clearHistory() {
+                localStorage.removeItem(this.storageKey);
+                log('Search history cleared');
+            }
+        }
+
+        const searchHistory = new SearchHistory();
+
+        // Test Functions
+        function testTime() {
+            const resultsDiv = document.getElementById('time-results');
+            resultsDiv.innerHTML = '';
+            
+            try {
+                // Test advanced formatting
+                const advancedTime = new Date().toLocaleString(undefined, {
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    timeZoneName: 'long',
+                    hour12: true
+                });
+                
+                resultsDiv.innerHTML += `<div class="success">✅ Advanced format: ${advancedTime}</div>`;
+                log(`Time detection successful: ${advancedTime}`);
+                
+                // Test simple fallback
+                const simpleTime = new Date().toLocaleString();
+                resultsDiv.innerHTML += `<div class="info">📝 Simple fallback: ${simpleTime}</div>`;
+                
+                // Test AI context format
+                const timeContext = `Current date and time: ${advancedTime}. `;
+                resultsDiv.innerHTML += `<div class="info">🤖 AI Context: ${timeContext.substring(0, 100)}...</div>`;
+                
+            } catch (error) {
+                resultsDiv.innerHTML += `<div class="error">❌ Time detection error: ${error.message}</div>`;
+                log(`Time detection failed: ${error.message}`, 'error');
+            }
+        }
+
+        function testSearchHistory() {
+            const resultsDiv = document.getElementById('search-results');
+            resultsDiv.innerHTML = '';
+            
+            try {
+                // Add test searches
+                searchHistory.addSearch('test query 1');
+                searchHistory.addSearch('hello world');
+                searchHistory.addSearch('how are you?');
+                
+                const history = searchHistory.getHistory();
+                resultsDiv.innerHTML += `<div class="success">✅ Added test searches, total: ${history.length}</div>`;
+                
+                // Test search functionality
+                const testQuery = 'test';
+                const filtered = searchHistory.getHistory().filter(item => 
+                    item.query.toLowerCase().includes(testQuery.toLowerCase())
+                );
+                
+                resultsDiv.innerHTML += `<div class="info">📝 Filtered results for "${testQuery}": ${filtered.length}</div>`;
+                
+                // Show history items
+                resultsDiv.innerHTML += '<div class="info">📋 History items:</div>';
+                history.slice(0, 5).forEach(item => {
+                    resultsDiv.innerHTML += `<div style="margin-left: 20px; font-size: 12px;">${item.query} (${new Date(item.timestamp).toLocaleTimeString()})</div>`;
+                });
+                
+                log(`Search history test completed: ${history.length} items`);
+                
+            } catch (error) {
+                resultsDiv.innerHTML += `<div class="error">❌ Search history error: ${error.message}</div>`;
+                log(`Search history test failed: ${error.message}`, 'error');
+            }
+        }
+
+        function testServer() {
+            const resultsDiv = document.getElementById('server-results');
+            resultsDiv.innerHTML = '<div class="info">⏳ Testing server connection...</div>';
+            
+            fetch('http://localhost:5000/health')
+                .then(response => {
+                    if (response.ok) {
+                        return response.text();
+                    } else {
+                        throw new Error(`Server responded with ${response.status}`);
+                    }
+                })
+                .then(data => {
+                    resultsDiv.innerHTML = `<div class="success">✅ Server is running! Response: ${data}</div>`;
+                    log('Server connection successful');
+                })
+                .catch(error => {
+                    resultsDiv.innerHTML = `<div class="error">❌ Server connection failed: ${error.message}</div>`;
+                    log(`Server connection failed: ${error.message}`, 'error');
+                });
+        }
+
+        // Initialize search history UI
+        function initializeSearchHistoryUI() {
+            const messageInput = document.getElementById('message-input');
+            const searchHistoryDropdown = document.getElementById('search-history-dropdown');
+            const searchHistoryList = document.getElementById('search-history-list');
+            const clearHistoryBtn = document.getElementById('clear-history-btn');
+            
+            log('Initializing search history UI...');
+            
+            if (!messageInput || !searchHistoryDropdown || !searchHistoryList) {
+                log('Missing search history elements', 'error');
+                return;
+            }
+            
+            // Show history on focus
+            messageInput.addEventListener('focus', showSearchHistory);
+            messageInput.addEventListener('input', debounce(showSearchHistory, 300));
+            
+            // Add search on Enter
+            messageInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && messageInput.value.trim()) {
+                    searchHistory.addSearch(messageInput.value.trim());
+                    showSearchHistory();
+                    log(`Added search via Enter: "${messageInput.value.trim()}"`);
+                }
+            });
+            
+            // Hide dropdown when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!messageInput.contains(e.target) && !searchHistoryDropdown.contains(e.target)) {
+                    hideSearchHistory();
+                }
+            });
+            
+            // Clear history button
+            if (clearHistoryBtn) {
+                clearHistoryBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    searchHistory.clearHistory();
+                    showSearchHistory();
+                    log('History cleared via button');
+                });
+            }
+            
+            function showSearchHistory() {
+                const query = messageInput.value.trim();
+                let historyItems = [];
+                
+                if (query.length > 0) {
+                    historyItems = searchHistory.getHistory().filter(item => 
+                        item.query.toLowerCase().includes(query.toLowerCase())
+                    );
+                } else {
+                    historyItems = searchHistory.getHistory().slice(0, 10);
+                }
+                
+                if (historyItems.length === 0) {
+                    hideSearchHistory();
+                    return;
+                }
+                
+                searchHistoryList.innerHTML = historyItems.map(item => `
+                    <div class="search-history-item" data-query="${escapeHtml(item.query)}">
+                        <div style="font-size: 14px;">${escapeHtml(item.query)}</div>
+                        <div style="font-size: 11px; color: #666;">${timeAgo(item.timestamp)}</div>
+                    </div>
+                `).join('');
+                
+                // Add click listeners
+                searchHistoryList.querySelectorAll('.search-history-item').forEach(item => {
+                    item.addEventListener('click', () => {
+                        const query = item.dataset.query;
+                        messageInput.value = query;
+                        hideSearchHistory();
+                        messageInput.focus();
+                        log(`Selected from history: "${query}"`);
+                    });
+                });
+                
+                searchHistoryDropdown.style.display = 'block';
+            }
+            
+            function hideSearchHistory() {
+                searchHistoryDropdown.style.display = 'none';
+            }
+            
+            function debounce(func, wait) {
+                let timeout;
+                return function executedFunction(...args) {
+                    const later = () => {
+                        clearTimeout(timeout);
+                        func(...args);
+                    };
+                    clearTimeout(timeout);
+                    timeout = setTimeout(later, wait);
+                };
+            }
+            
+            function escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+            
+            function timeAgo(timestamp) {
+                const now = Date.now();
+                const diff = now - timestamp;
+                const minutes = Math.floor(diff / 60000);
+                const hours = Math.floor(diff / 3600000);
+                const days = Math.floor(diff / 86400000);
+                
+                if (days > 0) return `${days}d ago`;
+                if (hours > 0) return `${hours}h ago`;
+                if (minutes > 0) return `${minutes}m ago`;
+                return 'Just now';
+            }
+            
+            log('Search history UI initialized successfully');
+        }
+
+        // Run tests on load
+        document.addEventListener('DOMContentLoaded', () => {
+            log('Page loaded, running initial tests...');
+            testTime();
+            testSearchHistory();
+            testServer();
+            initializeSearchHistoryUI();
+        });
+    </script>
+</body>
+</html>

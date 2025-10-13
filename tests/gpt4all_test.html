@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPT4All CSV Analysis Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen py-8">
+    <div class="max-w-4xl mx-auto p-6">
+        <h1 class="text-3xl font-bold text-gray-800 mb-6">🦅 GPT4All CSV Analysis Test</h1>
+        
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4">Test CSV Data</h2>
+            <div class="bg-gray-50 p-4 rounded-lg mb-4">
+                <pre class="text-sm">Product,Sales,Quarter,Region,Revenue
+Laptops,150,Q1,North,75000
+Tablets,200,Q1,North,40000
+Phones,300,Q1,North,90000
+Laptops,180,Q2,North,90000
+Tablets,220,Q2,North,44000
+...</pre>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Select GPT4All Model:</label>
+                    <select id="model-select" class="w-full p-2 border rounded-lg">
+                        <option value="gpt-4.1-mini">🦅 GPT-4.1 Mini - Enhanced CSV Analysis</option>
+                        <option value="gpt-5-nano">💬 GPT-5 Nano - Fast Analytical Capabilities</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Analysis Query:</label>
+                    <textarea 
+                        id="query-input" 
+                        class="w-full p-3 border rounded-lg h-20" 
+                        placeholder="Ask for analysis of the CSV data above..."
+                    >Analyze the sales data above. Show trends, calculate totals by region and quarter, and provide insights about product performance.</textarea>
+                </div>
+                
+                <button 
+                    onclick="testGPT4AllAnalysis()" 
+                    class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-2 rounded-lg font-medium"
+                >
+                    🧠 Analyze with GPT4All
+                </button>
+            </div>
+        </div>
+        
+        <div id="results" class="bg-white rounded-lg shadow-lg p-6 hidden">
+            <h2 class="text-xl font-semibold mb-4">Analysis Results</h2>
+            <div id="result-content" class="prose max-w-none"></div>
+        </div>
+    </div>
+    
+    <script>
+        async function testGPT4AllAnalysis() {
+            const model = document.getElementById('model-select').value;
+            const query = document.getElementById('query-input').value;
+            const resultsDiv = document.getElementById('results');
+            const contentDiv = document.getElementById('result-content');
+            
+            // Show loading state
+            resultsDiv.classList.remove('hidden');
+            contentDiv.innerHTML = `
+                <div class="flex items-center justify-center py-8">
+                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div>
+                    <span class="ml-3 text-gray-600">GPT4All is analyzing your data...</span>
+                </div>
+            `;
+            
+            const csvData = `Product,Sales,Quarter,Region,Revenue
+Laptops,150,Q1,North,75000
+Tablets,200,Q1,North,40000
+Phones,300,Q1,North,90000
+Laptops,180,Q2,North,90000
+Tablets,220,Q2,North,44000
+Phones,350,Q2,North,105000
+Laptops,120,Q1,South,60000
+Tablets,160,Q1,South,32000
+Phones,250,Q1,South,75000
+Laptops,140,Q2,South,70000
+Tablets,180,Q2,South,36000
+Phones,280,Q2,South,84000
+Laptops,200,Q1,East,100000
+Tablets,180,Q1,East,36000
+Phones,320,Q1,East,96000
+Laptops,220,Q2,East,110000
+Tablets,200,Q2,East,40000
+Phones,340,Q2,East,102000`;
+            
+            const fullQuery = `${query}
+
+Here is the CSV data to analyze:
+${csvData}
+
+Please provide a comprehensive analysis including statistical insights, trends, and actionable recommendations.`;
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/gpt4all', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        model: model,
+                        messages: [
+                            {
+                                role: 'user',
+                                content: fullQuery
+                            }
+                        ],
+                        analysis_type: 'csv'
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    contentDiv.innerHTML = `
+                        <div class="space-y-4">
+                            <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+                                <div class="flex items-center">
+                                    <div class="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
+                                    <span class="text-sm text-green-700 font-medium">Analysis completed using ${model}</span>
+                                </div>
+                            </div>
+                            <div class="prose max-w-none">
+                                ${formatAnalysisResponse(data.data.response)}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    throw new Error(data.error || 'Unknown error');
+                }
+                
+            } catch (error) {
+                console.error('GPT4All analysis error:', error);
+                contentDiv.innerHTML = `
+                    <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+                        <div class="text-red-700">
+                            <strong>Error:</strong> ${error.message}
+                        </div>
+                        <div class="text-sm text-red-600 mt-2">
+                            Make sure the secure backend server is running on localhost:5000
+                        </div>
+                    </div>
+                `;
+            }
+        }
+        
+        function formatAnalysisResponse(response) {
+            // Simple formatting for the response
+            return response
+                .replace(/\n\n/g, '</p><p>')
+                .replace(/\n/g, '<br>')
+                .replace(/^/, '<p>')
+                .replace(/$/, '</p>')
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>');
+        }
+    </script>
+</body>
+</html>

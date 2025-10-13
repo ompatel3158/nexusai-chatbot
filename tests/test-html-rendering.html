@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML Rendering Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="p-8 bg-gray-100">
+    <h1 class="text-2xl font-bold mb-4">HTML Rendering Test</h1>
+    
+    <div id="test-container" class="bg-white p-4 rounded-lg shadow mb-4">
+        <h2 class="text-lg font-semibold mb-2">Test Area:</h2>
+        <div id="test-output"></div>
+    </div>
+    
+    <button onclick="testHTML()" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">
+        Test HTML Rendering
+    </button>
+    
+    <script>
+        function testHTML() {
+            const testHTML = `
+                <div class="code-block-container relative my-4 bg-gray-50 dark:bg-gray-900 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700">
+                    <div class="flex items-center justify-between bg-gray-100 dark:bg-gray-800 px-4 py-2 border-b border-gray-200 dark:border-gray-700">
+                        <span class="text-sm font-medium text-gray-600 dark:text-gray-300">javascript</span>
+                        <button 
+                            onclick="alert('Copy button clicked!')" 
+                            class="copy-btn flex items-center gap-2 px-3 py-1 text-xs bg-blue-500 hover:bg-blue-600 text-white rounded transition-colors duration-200"
+                            title="Copy code"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                            </svg>
+                            Copy
+                        </button>
+                    </div>
+                    <pre class="code-content p-4 overflow-x-auto text-sm bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-200"><code>console.log("Hello World!");</code></pre>
+                </div>
+            `;
+            
+            document.getElementById('test-output').innerHTML = testHTML;
+        }
+    </script>
+</body>
+</html>
