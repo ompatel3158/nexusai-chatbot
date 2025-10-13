@@ -67,7 +67,7 @@ try {
 }
 
 // Secure Backend API Configuration
-const BACKEND_API_URL = 'http://localhost:5000/api';
+const BACKEND_API_URL = 'https://nexusai-chatbot-69eh.onrender.com/api';
 const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
 const PERPLEXITY_BASE_URL = 'https://api.perplexity.ai/chat/completions';
 const GPT4ALL_BASE_URL = 'https://api.gpt4-all.xyz/v1';
@@ -5504,7 +5504,7 @@ async function testAPIConnection() {
         updateStatusIndicator('processing');
         
         // Test backend health endpoint
-        const healthResponse = await fetch('http://localhost:5000/health');
+        const healthResponse = await fetch('https://nexusai-chatbot-69eh.onrender.com/health');
         if (!healthResponse.ok) {
             throw new Error(`Backend health check failed: ${healthResponse.status}`);
         }
