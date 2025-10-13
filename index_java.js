@@ -113,7 +113,7 @@ const MODEL_CONFIGS = {
         description: 'Fast responses, reliable and stable model',
         strengths: ['speed', 'conversation', 'general', 'stable'],
         maxTokens: 8192,
-        actualModel: 'gemini-1.5-flash-latest' // Use latest stable API version
+        actualModel: 'gemini-1.5-flash' // Use stable model name (no -latest suffix)
     },
     'gemini-1.5-pro': {
         provider: 'gemini',
@@ -5915,6 +5915,12 @@ function handleFileSelection(event) {
 function showFilePreview() {
     const filePreview = document.getElementById('file-preview');
     const fileList = document.getElementById('file-list');
+    
+    // Safety check: Modern UI may not have these elements
+    if (!filePreview || !fileList) {
+        console.log('📎 File preview elements not found (modern UI may handle this differently)');
+        return;
+    }
     
     if (currentFiles.length === 0) {
         filePreview.classList.add('hidden');
