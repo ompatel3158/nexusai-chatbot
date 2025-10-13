@@ -36,11 +36,11 @@ Your NexusAI chatbot backend is **NOW READY** for cloud deployment! All necessar
 
 3. **Add Environment Variables in Render:**
    ```
-   GEMINI_API_KEY = AIzaSyDG2A_8vqq4m2LLElJ4wTLJsGnXI1ILji8
-   OPENROUTER_API_KEY = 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
-   PERPLEXITY_API_KEY = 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
-   GPT4ALL_API_KEY = g4a-6P3NXQywmvmC3vioqAQi81MbkCx1L4ycaLf
-   NVIDIA_API_KEY = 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
+   GEMINI_API_KEY = your_gemini_api_key_here
+   OPENROUTER_API_KEY = your_openrouter_api_key_here
+   PERPLEXITY_API_KEY = your_perplexity_api_key_here
+   GPT4ALL_API_KEY = your_gpt4all_api_key_here
+   NVIDIA_API_KEY = your_nvidia_api_key_here
    ALLOWED_ORIGINS = *
    ```
 

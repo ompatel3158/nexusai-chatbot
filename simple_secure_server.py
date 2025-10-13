@@ -36,12 +36,13 @@ allowed_origins = os.getenv('ALLOWED_ORIGINS', '*').split(',')
 CORS(app, origins=allowed_origins)
 
 # API Configuration from environment variables
+# IMPORTANT: Set these as environment variables in your cloud platform!
 API_KEYS = {
-    'GEMINI_API_KEY': os.getenv('GEMINI_API_KEY', 'AIzaSyDG2A_8vqq4m2LLElJ4wTLJsGnXI1ILji8'),
-    'OPENROUTER_API_KEY': os.getenv('OPENROUTER_API_KEY', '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'), 
-    'PERPLEXITY_API_KEY': os.getenv('PERPLEXITY_API_KEY', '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'),
-    'NVIDIA_API_KEY': os.getenv('NVIDIA_API_KEY', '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'),
-    'GPT4ALL_API_KEY': os.getenv('GPT4ALL_API_KEY', 'g4a-6P3NXQywmvmC3vioqAQi81MbkCx1L4ycaLf')
+    'GEMINI_API_KEY': os.getenv('GEMINI_API_KEY'),
+    'OPENROUTER_API_KEY': os.getenv('OPENROUTER_API_KEY'), 
+    'PERPLEXITY_API_KEY': os.getenv('PERPLEXITY_API_KEY'),
+    'NVIDIA_API_KEY': os.getenv('NVIDIA_API_KEY'),
+    'GPT4ALL_API_KEY': os.getenv('GPT4ALL_API_KEY')
 }
 
 # API URLs
@@ -102,25 +103,7 @@ class SecureAPIHandler:
                 
             # Validate and potentially fallback problematic models
             original_model = model
-            
-            # Map model names to valid Gemini API format for google-genai SDK
-            # The new SDK uses specific model names without -latest suffix
-            model_mapping = {
-                'gemini-1.5-flash-latest': 'gemini-1.5-flash',
-                'gemini-1.5-flash': 'gemini-1.5-flash',
-                'gemini-1.5-pro': 'gemini-1.5-pro',
-                'gemini-2.5-pro': 'gemini-1.5-pro',
-                'gemini-2.0-flash': 'gemini-1.5-flash',
-                'gemini-2.0-flash-lite': 'gemini-1.5-flash',
-                'gemini-2.5-flash': 'gemini-1.5-flash',
-                'gemini-pro': 'gemini-1.5-pro',
-                'gemini-flash': 'gemini-1.5-flash'
-            }
-            
-            # Use mapped model (no 'models/' prefix needed for new SDK)
-            model = model_mapping.get(model, 'gemini-1.5-flash')  # Default to flash
-            
-            logger.info(f"🚀 Gemini API call started - Model: {original_model} → {model}")
+            logger.info(f"🚀 Gemini API call started - Model: {original_model}")
             
             # Convert messages to text (simplified approach)
             text_content = ""
@@ -289,26 +272,6 @@ class SecureAPIHandler:
             
             if response.status_code == 200:
                 result = response.json()
-                
-                # Validate response structure
-                if 'choices' not in result or not result['choices']:
-                    error_msg = result.get('error', {}).get('message', 'Invalid response format from OpenRouter')
-                    logger.error(f"OpenRouter invalid response: {result}")
-                    return APIResponse(
-                        success=False,
-                        error=f"OpenRouter API error: {error_msg}",
-                        status_code=500
-                    )
-                
-                # Check if choices[0] has message
-                if not result['choices'][0].get('message') or not result['choices'][0]['message'].get('content'):
-                    logger.error(f"OpenRouter response missing message content: {result}")
-                    return APIResponse(
-                        success=False,
-                        error="OpenRouter API returned empty response",
-                        status_code=500
-                    )
-                
                 return APIResponse(
                     success=True,
                     data={
@@ -318,19 +281,10 @@ class SecureAPIHandler:
                     }
                 )
             else:
-                error_text = response.text
-                logger.error(f"OpenRouter API error: {response.status_code} - {error_text}")
-                
-                # Try to parse error JSON
-                try:
-                    error_json = response.json()
-                    error_message = error_json.get('error', {}).get('message', error_text)
-                except:
-                    error_message = error_text
-                
+                logger.error(f"OpenRouter API error: {response.status_code} - {response.text}")
                 return APIResponse(
                     success=False,
-                    error=f"OpenRouter API error: {error_message}",
+                    error=f"OpenRouter API error: {response.status_code}",
                     status_code=response.status_code
                 )
                 
