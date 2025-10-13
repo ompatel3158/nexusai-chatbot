@@ -79,7 +79,7 @@ const GPT4ALL_API_KEY = 'g4a-6P3NXQywmvmC3vioqAQi81MbkCx1L4ycaLf';
 // Test backend connection
 async function testBackendConnection() {
     try {
-        const response = await fetch('http://localhost:5000/health');
+        const response = await fetch('https://nexusai-chatbot-69eh.onrender.com/health');
         if (response.ok) {
             const data = await response.json();
             console.log('✅ Backend server connected:', data.status);
@@ -90,7 +90,7 @@ async function testBackendConnection() {
         }
     } catch (error) {
         console.error('❌ Backend server connection failed:', error.message);
-        showNotification('❌ Backend server is not running. Please start the secure server.', 'error');
+        showNotification('❌ Backend server is not running. Please check the cloud deployment.', 'error');
         return false;
     }
 }
