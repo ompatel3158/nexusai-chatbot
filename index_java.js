@@ -113,7 +113,7 @@ const MODEL_CONFIGS = {
         description: 'Fast responses, reliable and stable model',
         strengths: ['speed', 'conversation', 'general', 'stable'],
         maxTokens: 8192,
-        actualModel: 'gemini-1.5-flash-latest' // Use latest stable API version
+        actualModel: 'gemini-2.5-flash' // Use 2.5 flash (1.5 doesn't exist anymore)
     },
     'gemini-1.5-pro': {
         provider: 'gemini',
@@ -1313,32 +1313,10 @@ function selectBestModel(message) {
     console.log('🎯 Auto-selecting model based on message content...');
     const lowerMessage = message.toLowerCase();
     
-    // � FILES ATTACHED - Prioritize file-compatible models
+    // 📎 FILES ATTACHED - Send ALL files to GPT4All for better understanding
     if (currentFiles.length > 0) {
-        const hasImages = currentFiles.some(f => f.type?.startsWith('image/'));
-        const hasDocuments = currentFiles.some(f => {
-            const type = f.type || '';
-            return type.includes('pdf') || 
-                   type.includes('document') || 
-                   type.includes('text') || 
-                   type.includes('msword') ||
-                   type.includes('csv') ||
-                   type.includes('spreadsheet');
-        });
-        
-        if (hasDocuments && hasImages) {
-            console.log('📎📄🖼️ AUTO-SELECT: gpt-4all - Mixed documents + images detected');
-            return 'gpt-4all'; // GPT4All handles both documents and images
-        } else if (hasDocuments) {
-            console.log('📎� AUTO-SELECT: gpt-4all - Documents detected (PDF, Word, Text, CSV)');
-            return 'gpt-4all'; // GPT4All is better for document understanding
-        } else if (hasImages) {
-            console.log('📎�️ AUTO-SELECT: gemini-1.5-flash - Images detected');
-            return 'gemini-1.5-flash'; // Gemini is best for image analysis
-        } else {
-            console.log('📎 AUTO-SELECT: gemini-1.5-flash - Files detected');
-            return 'gemini-1.5-flash'; // Default for unknown file types
-        }
+        console.log('📎 AUTO-SELECT: gpt-4all - Files detected (images, documents, or any files)');
+        return 'gpt-4all'; // GPT4All handles ALL file types better than Gemini
     }
     
     // �🕒 TIME & REALTIME QUERIES - Use GPT-4.1 Mini + auto-enable web search
