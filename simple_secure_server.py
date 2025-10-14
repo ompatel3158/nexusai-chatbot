@@ -873,7 +873,9 @@ def semantic_segmentation():
         use_sam = data.get('use_sam', True)  # Prefer SAM if available
         model = data.get('model', 'nvidia/segformer-b0-finetuned-ade-512-512')
         
-        # Import required libraries
+        # Import required libraries at the top of try block
+        import requests
+        import json
         from PIL import Image
         import numpy as np
         from io import BytesIO
@@ -990,9 +992,6 @@ def semantic_segmentation():
                 'success': False,
                 'error': 'No segmentation method available. Install SAM or configure HuggingFace API key.'
             }), 500
-        
-        import requests
-        import json
         
         # Prepare the API request
         headers = {
