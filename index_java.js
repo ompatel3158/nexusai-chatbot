@@ -3506,6 +3506,7 @@ Just describe what you want to create, and I'll provide an optimized prompt you 
             role: 'user', 
             content: String(message)
         });
+        console.log(`📥 User message added to history. Total: ${chatHistory.length} messages`);
 
         // Clear input and disable form
         messageInput.value = '';
@@ -3610,8 +3611,10 @@ Just describe what you want to create, and I'll provide an optimized prompt you 
         const formattedResponse = formatResponse(response);
         addMessage(formattedResponse, 'assistant');
 
-        // Add to chat history
+        // Add to chat history for future context
         chatHistory.push({ role: 'assistant', content: String(response) });
+        console.log(`📤 AI response added to history. Total: ${chatHistory.length} messages`);
+        console.log(`💬 Last exchange - User: "${chatHistory[chatHistory.length - 2]?.content.substring(0, 50)}..." → AI: "${response.substring(0, 50)}..."`);
 
         // Save chat to Firebase
         await saveCurrentChat();
@@ -3704,23 +3707,30 @@ async function sendToGemini(message, preSelectedModel = null) {
             content: systemMessage
         });
         
-        // Add conversation history (last 8 messages for context, but not too much)
+        // Add conversation history for better context understanding
         // Skip history for models that hit rate limits easily (Qwen3 Coder, DeepSeek)
         const isQwen3Coder = modelConfig.model === 'qwen/qwen3-coder:free';
         const isDeepSeek = modelConfig.model === 'deepseek/deepseek-chat-v3.1:free';
         const shouldSkipHistory = isQwen3Coder || isDeepSeek;
         
         if (chatHistory.length > 0 && !shouldSkipHistory) {
-            const recentHistory = chatHistory.slice(-8); // Reduced from 10 to 8
-            console.log(`💭 Adding ${recentHistory.length} previous messages to context`);
-            recentHistory.forEach(msg => {
+            // Use last 20 messages for better context (10 user + 10 assistant pairs)
+            const recentHistory = chatHistory.slice(-20);
+            console.log(`💭 Adding ${recentHistory.length} previous messages to conversation context`);
+            console.log(`📜 History preview: ${recentHistory.map(m => `${m.role}: "${String(m.content).substring(0, 50)}..."`).join(' | ')}`);
+            
+            recentHistory.forEach((msg, index) => {
+                const content = String(msg.content || msg.message || '');
                 messages.push({
                     role: msg.role || (msg.sender === 'user' ? 'user' : 'assistant'),
-                    content: String(msg.content || msg.message)
+                    content: content
                 });
+                console.log(`  ${index + 1}. ${msg.role}: ${content.substring(0, 100)}${content.length > 100 ? '...' : ''}`);
             });
         } else if (shouldSkipHistory) {
             console.log(`🚫 Skipping conversation history for ${modelConfig.name} to avoid rate limiting`);
+        } else if (chatHistory.length === 0) {
+            console.log(`📝 No previous conversation history (first message)`);
         }
         
         // Add a separator system message to clearly indicate the new current message
