@@ -4703,25 +4703,35 @@ function handleAIGeneratedImages(text) {
     text = text.replace(markdownImageRegex, (match, alt, imageUrl) => {
         console.log('🖼️ Processing markdown image:', alt, imageUrl);
         const imageId = 'ai_image_' + Math.random().toString(36).substr(2, 9);
+        const safeImageUrl = imageUrl.replace(/'/g, "\\'");
+        const safeAlt = (alt || 'Image').replace(/'/g, "\\'");
+        
         return `
             <div class="ai-generated-image my-4 p-4 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-lg border-2 border-dashed border-blue-300 dark:border-blue-600">
                 <div class="flex items-center gap-2 mb-3">
                     <div class="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
-                    <span class="text-sm font-medium text-blue-700 dark:text-blue-300">🖼️ ${alt || 'Image'}</span>
+                    <span class="text-sm font-medium text-blue-700 dark:text-blue-300">🖼️ ${safeAlt}</span>
                 </div>
                 <div class="relative group">
                     <img 
                         id="${imageId}"
-                        src="${imageUrl}" 
-                        alt="${alt || 'Image'}" 
+                        src="${safeImageUrl}" 
+                        alt="${safeAlt}" 
                         class="max-w-full h-auto rounded-lg shadow-lg hover:shadow-xl transition-shadow duration-300 cursor-pointer"
                         style="max-height: 500px; object-fit: contain;"
-                        onclick="openImageModal('${imageUrl}', '${alt || 'Image'}')"
-                        onerror="this.parentElement.innerHTML='<div class=\\'text-red-500 text-sm\\'>❌ Failed to load image</div>'"
+                        crossorigin="anonymous"
+                        referrerpolicy="no-referrer"
+                        onclick="openImageModal('${safeImageUrl}', '${safeAlt}')"
+                        onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\\'text-yellow-600 dark:text-yellow-400 text-sm p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded\\'>⚠️ Image blocked by host. <a href=\\'${safeImageUrl}\\' target=\\'_blank\\' class=\\'underline text-blue-600 hover:text-blue-800\\'>Click here to view in new tab</a></div>';"
                     />
                     <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all duration-300 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100">
                         <span class="text-white bg-black bg-opacity-70 px-3 py-1 rounded-full text-sm">Click to enlarge</span>
                     </div>
+                </div>
+                <div class="mt-2">
+                    <a href="${safeImageUrl}" target="_blank" class="text-xs text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 underline">
+                        📎 Open image in new tab
+                    </a>
                 </div>
             </div>
         `;
