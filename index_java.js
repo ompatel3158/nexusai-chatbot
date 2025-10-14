@@ -1316,20 +1316,28 @@ function selectBestModel(message) {
     // � FILES ATTACHED - Prioritize file-compatible models
     if (currentFiles.length > 0) {
         const hasImages = currentFiles.some(f => f.type?.startsWith('image/'));
-        const hasDocuments = currentFiles.some(f => !f.type?.startsWith('image/'));
+        const hasDocuments = currentFiles.some(f => {
+            const type = f.type || '';
+            return type.includes('pdf') || 
+                   type.includes('document') || 
+                   type.includes('text') || 
+                   type.includes('msword') ||
+                   type.includes('csv') ||
+                   type.includes('spreadsheet');
+        });
         
-        if (hasImages && hasDocuments) {
-            console.log('📎🖼️📄 AUTO-SELECT: gemini-1.5-pro - Mixed files (images + documents) detected');
-            return 'gemini-1.5-pro'; // Best for complex multi-file analysis
-        } else if (hasImages) {
-            console.log('📎🖼️ AUTO-SELECT: gemini-1.5-flash - Images detected');
-            return 'gemini-1.5-flash'; // Fast and reliable for images
+        if (hasDocuments && hasImages) {
+            console.log('📎📄🖼️ AUTO-SELECT: gpt-4all - Mixed documents + images detected');
+            return 'gpt-4all'; // GPT4All handles both documents and images
         } else if (hasDocuments) {
-            console.log('📎📄 AUTO-SELECT: gemini-1.5-pro - Documents detected');
-            return 'gemini-1.5-pro'; // Better for document analysis
+            console.log('📎� AUTO-SELECT: gpt-4all - Documents detected (PDF, Word, Text, CSV)');
+            return 'gpt-4all'; // GPT4All is better for document understanding
+        } else if (hasImages) {
+            console.log('📎�️ AUTO-SELECT: gemini-1.5-flash - Images detected');
+            return 'gemini-1.5-flash'; // Gemini is best for image analysis
         } else {
             console.log('📎 AUTO-SELECT: gemini-1.5-flash - Files detected');
-            return 'gemini-1.5-flash'; // Default for files
+            return 'gemini-1.5-flash'; // Default for unknown file types
         }
     }
     
