@@ -66,7 +66,7 @@ try {
     console.log('🔄 App will continue in offline mode with limited features');
 }
 
-// Secure Backend API Configuration
+// Secure Backend API Configuration - CLOUD DEPLOYMENT
 const BACKEND_API_URL = 'https://nexusai-chatbot-69eh.onrender.com/api';
 const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
 const PERPLEXITY_BASE_URL = 'https://api.perplexity.ai/chat/completions';
@@ -90,7 +90,7 @@ async function testBackendConnection() {
         }
     } catch (error) {
         console.error('❌ Backend server connection failed:', error.message);
-        showNotification('❌ Backend server is not running. Please check the cloud deployment.', 'error');
+        showNotification('❌ Backend server is not responding. Please check the cloud deployment.', 'error');
         return false;
     }
 }
@@ -113,7 +113,7 @@ const MODEL_CONFIGS = {
         description: 'Fast responses, reliable and stable model',
         strengths: ['speed', 'conversation', 'general', 'stable'],
         maxTokens: 8192,
-        actualModel: 'gemini-1.5-flash' // Use stable model name (no -latest suffix)
+        actualModel: 'gemini-1.5-flash-latest' // Use latest stable API version
     },
     'gemini-1.5-pro': {
         provider: 'gemini',
@@ -4141,7 +4141,7 @@ async function sendToGemini(message, preSelectedModel = null) {
         // Show user-friendly error message
         let errorMessage = error.message;
         if (error.message.includes('Failed to fetch') || error.message.includes('Network error')) {
-            errorMessage = 'Unable to connect to AI backend. Please ensure the secure server is running on localhost:5000.';
+            errorMessage = 'Unable to connect to cloud backend. Please check your internet connection.';
         } else if (error.message.includes('Connection aborted') || error.message.includes('ConnectionResetError')) {
             errorMessage = 'GPT4All service is currently unavailable. Switched to Gemini 2.5 Flash.';
         }
@@ -5542,9 +5542,9 @@ async function testAPIConnection() {
         
         // Show error message after a delay
         setTimeout(() => {
-            let errorMessage = '⚠️ Unable to connect to secure backend server.';
+            let errorMessage = '⚠️ Unable to connect to cloud backend server.';
             if (error.message.includes('Failed to fetch')) {
-                errorMessage += ' Please ensure the backend server is running on localhost:5000.';
+                errorMessage += ' Please check your internet connection or the cloud deployment status.';
             }
             addMessage(errorMessage, 'assistant', true);
         }, 1000);
@@ -5914,34 +5914,45 @@ function handleFileSelection(event) {
 
 function showFilePreview() {
     const filePreview = document.getElementById('file-preview');
-    const fileName = document.getElementById('file-name');
-    const removeFileBtn = document.getElementById('remove-file');
-    
-    // Check if modern UI elements exist
-    if (!filePreview) {
-        console.log('📎 File preview element not found');
-        return;
-    }
+    const fileList = document.getElementById('file-list');
     
     if (currentFiles.length === 0) {
         filePreview.classList.add('hidden');
         return;
     }
     
-    // Modern UI: Show first file only (simplified preview)
     filePreview.classList.remove('hidden');
+    fileList.innerHTML = '';
     
-    if (fileName) {
-        const file = currentFiles[0];
-        const fileCount = currentFiles.length > 1 ? ` (+${currentFiles.length - 1} more)` : '';
-        fileName.textContent = `${file.name}${fileCount}`;
-    }
-    
-    // Add remove button event listener (once)
-    if (removeFileBtn && !removeFileBtn.hasAttribute('data-listener')) {
-        removeFileBtn.setAttribute('data-listener', 'true');
-        removeFileBtn.addEventListener('click', removeAllFiles);
-    }
+    currentFiles.forEach((file, index) => {
+        const fileItem = document.createElement('div');
+        fileItem.className = 'flex items-center justify-between p-2 bg-gray-50 rounded-lg';
+        
+        const fileIcon = getFileIcon(file.type);
+        
+        fileItem.innerHTML = `
+            <div class="flex items-center space-x-3">
+                <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                    ${fileIcon}
+                </div>
+                <div>
+                    <p class="text-sm font-medium text-gray-900">${file.name}</p>
+                    <p class="text-xs text-gray-500">${formatFileSize(file.size)}</p>
+                </div>
+            </div>
+            <button type="button" class="remove-file-btn text-red-500 hover:text-red-700" data-index="${index}">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        `;
+        
+        fileList.appendChild(fileItem);
+        
+        // Add remove button event listener
+        const removeBtn = fileItem.querySelector('.remove-file-btn');
+        removeBtn.addEventListener('click', () => removeFileByIndex(index));
+    });
 }
 
 function getFileIcon(fileType) {
@@ -6298,7 +6309,7 @@ ${userPrompt}, highly detailed, professional quality, 8K resolution, dramatic li
         // Show user-friendly error message
         let errorMessage = error.message;
         if (error.message.includes('Failed to fetch') || error.message.includes('Network error')) {
-            errorMessage = 'Unable to connect to image generation backend. Please ensure the secure server is running on localhost:5000.';
+            errorMessage = 'Unable to connect to cloud image generation backend. Please check your internet connection.';
         }
         
         return `❌ **Image Generation Error**
