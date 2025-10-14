@@ -45,6 +45,41 @@ API_KEYS = {
     'HUGGINGFACE_API_KEY': os.getenv('HUGGINGFACE_API_KEY', '')
 }
 
+# Try to initialize SAM (Segment Anything Model)
+SAM_AVAILABLE = False
+sam_predictor = None
+sam_auto_mask_generator = None
+
+try:
+    from segment_anything import SamPredictor, SamAutomaticMaskGenerator, sam_model_registry
+    import torch
+    
+    # Check if model checkpoint exists
+    sam_checkpoint = os.getenv('SAM_CHECKPOINT_PATH', 'sam_vit_h_4b8939.pth')
+    sam_model_type = os.getenv('SAM_MODEL_TYPE', 'vit_h')  # vit_h, vit_l, or vit_b
+    
+    if os.path.exists(sam_checkpoint):
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        sam = sam_model_registry[sam_model_type](checkpoint=sam_checkpoint)
+        sam.to(device=device)
+        
+        sam_predictor = SamPredictor(sam)
+        sam_auto_mask_generator = SamAutomaticMaskGenerator(sam)
+        
+        SAM_AVAILABLE = True
+        logger.info(f"✅ SAM (Segment Anything) initialized successfully on {device}")
+        logger.info(f"   Model: {sam_model_type}, Checkpoint: {sam_checkpoint}")
+    else:
+        logger.warning(f"⚠️ SAM checkpoint not found at: {sam_checkpoint}")
+        logger.info("   Will use HuggingFace API as fallback")
+except ImportError as e:
+    logger.warning(f"⚠️ SAM not available: {e}")
+    logger.info("   Install with: pip install git+https://github.com/facebookresearch/segment-anything.git")
+    logger.info("   Will use HuggingFace API as fallback")
+except Exception as e:
+    logger.error(f"❌ Error initializing SAM: {e}")
+    logger.info("   Will use HuggingFace API as fallback")
+
 # API URLs
 OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1'
 PERPLEXITY_BASE_URL = 'https://api.perplexity.ai'
@@ -818,10 +853,13 @@ def huggingface_image_generation():
             'error': f'Image generation failed: {str(e)}'
         }), 500
 
-# DeepLabV3Plus Semantic Segmentation endpoint
+# Segment Anything Model (SAM) Segmentation endpoint
 @app.route('/api/segmentation', methods=['POST'])
 def semantic_segmentation():
-    """Handle semantic segmentation requests with colored mask visualization"""
+    """
+    Handle semantic segmentation requests with colored mask visualization
+    Uses SAM (Segment Anything) if available, falls back to HuggingFace API
+    """
     try:
         data = request.get_json()
         
@@ -832,25 +870,13 @@ def semantic_segmentation():
             }), 400
         
         image_data = data['image']
+        use_sam = data.get('use_sam', True)  # Prefer SAM if available
         model = data.get('model', 'nvidia/segformer-b0-finetuned-ade-512-512')
-        
-        logger.info(f"🎯 Performing semantic segmentation with model: {model}")
-        
-        # Get HuggingFace API key
-        hf_api_key = API_KEYS.get('HUGGINGFACE_API_KEY')
-        if not hf_api_key:
-            logger.error("❌ HuggingFace API key not configured")
-            return jsonify({
-                'success': False,
-                'error': 'HuggingFace API key not configured'
-            }), 500
         
         # Import required libraries
         from PIL import Image
         import numpy as np
-        import requests
         from io import BytesIO
-        import json
         
         # Remove base64 prefix if present
         if ',' in image_data:
@@ -861,6 +887,112 @@ def semantic_segmentation():
         # Decode the original image
         original_img = Image.open(BytesIO(base64.b64decode(image_data_clean)))
         original_img = original_img.convert('RGB')
+        img_array = np.array(original_img)
+        width, height = original_img.size
+        
+        # Define vibrant colors for different classes
+        colors = [
+            (0, 119, 182),    # Water - Deep Blue
+            (0, 180, 216),    # Sky - Light Blue
+            (34, 139, 34),    # Vegetation - Green
+            (255, 140, 0),    # Buildings - Orange
+            (128, 128, 128),  # Roads - Gray
+            (139, 69, 19),    # Ground - Brown
+            (255, 215, 0),    # Sand - Gold
+            (148, 0, 211),    # Vehicles - Purple
+            (220, 20, 60),    # People - Crimson
+            (255, 192, 203),  # Other - Pink
+            (0, 255, 255),    # Cyan
+            (255, 0, 255),    # Magenta
+        ]
+        
+        # Try SAM first if available and requested
+        if SAM_AVAILABLE and use_sam and sam_auto_mask_generator:
+            try:
+                logger.info(f"🎯 Using SAM (Segment Anything Model) for automatic mask generation")
+                
+                # Generate masks using SAM
+                masks = sam_auto_mask_generator.generate(img_array)
+                logger.info(f"📊 SAM generated {len(masks)} masks")
+                
+                # Create colored mask from SAM results
+                mask_array = np.zeros((height, width, 3), dtype=np.uint8)
+                detected_classes = {}
+                
+                # Sort masks by area (largest first)
+                masks = sorted(masks, key=lambda x: x['area'], reverse=True)
+                
+                for idx, mask_data in enumerate(masks[:20]):  # Limit to top 20 masks
+                    mask = mask_data['segmentation']
+                    area = mask_data['area']
+                    stability_score = mask_data.get('stability_score', 0)
+                    
+                    # Skip very small masks (noise)
+                    if area < (width * height * 0.001):  # Less than 0.1% of image
+                        continue
+                    
+                    # Choose color
+                    color = colors[idx % len(colors)]
+                    
+                    # Apply color to mask
+                    for c in range(3):
+                        mask_array[:, :, c][mask] = color[c]
+                    
+                    # Track this segment
+                    class_name = f"segment_{idx + 1}"
+                    detected_classes[class_name] = {
+                        'color': color,
+                        'score': stability_score,
+                        'area': int(area)
+                    }
+                    
+                    logger.info(f"  ✓ Segment {idx + 1}: area={area}, stability={stability_score:.2f}, color=RGB{color}")
+                
+                # Convert to PIL Image
+                colored_mask = Image.fromarray(mask_array)
+                
+                # Create overlay
+                overlay = Image.blend(original_img, colored_mask, alpha=0.5)
+                
+                # Convert to base64
+                buffered = BytesIO()
+                overlay.save(buffered, format="PNG")
+                overlay_base64 = base64.b64encode(buffered.getvalue()).decode('utf-8')
+                
+                buffered_mask = BytesIO()
+                colored_mask.save(buffered_mask, format="PNG")
+                mask_base64 = base64.b64encode(buffered_mask.getvalue()).decode('utf-8')
+                
+                logger.info(f"✅ SAM segmentation completed with {len(detected_classes)} segments")
+                
+                return jsonify({
+                    'success': True,
+                    'segmented_image': f'data:image/png;base64,{overlay_base64}',
+                    'mask_only': f'data:image/png;base64,{mask_base64}',
+                    'model': 'SAM (Segment Anything Model)',
+                    'detected_classes': detected_classes,
+                    'message': f'SAM segmentation completed with {len(detected_classes)} segments'
+                }), 200
+                
+            except Exception as sam_error:
+                logger.error(f"❌ SAM segmentation failed: {sam_error}")
+                logger.info("   Falling back to HuggingFace API...")
+                # Continue to HuggingFace fallback
+        
+        # HuggingFace API Fallback
+        logger.info(f"🎯 Using HuggingFace API for segmentation: {model}")
+        
+        # Get HuggingFace API key
+        hf_api_key = API_KEYS.get('HUGGINGFACE_API_KEY')
+        if not hf_api_key:
+            logger.error("❌ HuggingFace API key not configured and SAM not available")
+            return jsonify({
+                'success': False,
+                'error': 'No segmentation method available. Install SAM or configure HuggingFace API key.'
+            }), 500
+        
+        import requests
+        import json
         
         # Prepare the API request
         headers = {

@@ -13,6 +13,13 @@ google-generativeai>=0.3.0
 huggingface_hub>=0.17.0
 pillow>=10.0.0
 numpy>=1.24.0
+opencv-python>=4.8.0
+
+# Segmentation models (optional - for local SAM)
+# Uncomment for local SAM support (requires ~2GB download)
+# torch>=1.7.0
+# torchvision>=0.8.0
+# git+https://github.com/facebookresearch/segment-anything.git
 
 # Utilities
 python-dotenv>=1.0.0

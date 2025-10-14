@@ -1,0 +1,82 @@
+# Requirements for Local SAM (Segment Anything Model) Development
+# This is for running SAM locally - NOT for cloud deployment
+# SAM requires ~2.4GB model download and GPU for best performance
+
+# Base requirements (install requirements.txt first)
+-r requirements.txt
+
+# PyTorch (CPU version - for development)
+# For GPU support, install from: https://pytorch.org/get-started/locally/
+torch>=2.0.0
+torchvision>=0.15.0
+
+# Segment Anything Model
+git+https://github.com/facebookresearch/segment-anything.git
+
+# Additional SAM dependencies
+opencv-python>=4.8.0
+matplotlib>=3.7.0
+pycocotools>=2.0.6
+
+# Optional: ONNX export support
+onnxruntime>=1.15.0
+onnx>=1.14.0
+
+# ============================================================
+# Installation Instructions
+# ============================================================
+#
+# 1. Install base dependencies:
+#    pip install -r requirements.txt
+#
+# 2. Install PyTorch with CUDA support (recommended):
+#    Visit: https://pytorch.org/get-started/locally/
+#    Example for CUDA 11.8:
+#    pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
+#
+# 3. Install SAM:
+#    pip install git+https://github.com/facebookresearch/segment-anything.git
+#
+# 4. Download SAM model checkpoint:
+#    wget https://dl.fbaipublicfiles.com/segment_anything/sam_vit_h_4b8939.pth
+#    Or download manually from:
+#    https://github.com/facebookresearch/segment-anything#model-checkpoints
+#
+# 5. Set environment variable:
+#    $env:SAM_CHECKPOINT_PATH="sam_vit_h_4b8939.pth"
+#    $env:SAM_MODEL_TYPE="vit_h"
+#
+# ============================================================
+# Model Checkpoints
+# ============================================================
+#
+# Download one of these checkpoints:
+#
+# ViT-H (Huge) - 2.4GB - Best quality:
+# https://dl.fbaipublicfiles.com/segment_anything/sam_vit_h_4b8939.pth
+#
+# ViT-L (Large) - 1.2GB - Good balance:
+# https://dl.fbaipublicfiles.com/segment_anything/sam_vit_l_0b3195.pth
+#
+# ViT-B (Base) - 375MB - Fastest:
+# https://dl.fbaipublicfiles.com/segment_anything/sam_vit_b_01ec64.pth
+#
+# ============================================================
+# Environment Variables
+# ============================================================
+#
+# SAM_CHECKPOINT_PATH: Path to downloaded .pth file
+# SAM_MODEL_TYPE: vit_h, vit_l, or vit_b
+#
+# Example:
+# $env:SAM_CHECKPOINT_PATH="./models/sam_vit_h_4b8939.pth"
+# $env:SAM_MODEL_TYPE="vit_h"
+#
+# ============================================================
+# GPU vs CPU
+# ============================================================
+#
+# SAM will automatically use CUDA if available
+# CPU works but is much slower (30-60 seconds per image)
+# GPU recommended for production use (2-5 seconds per image)
+#

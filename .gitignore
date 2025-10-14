@@ -57,3 +57,9 @@ firebase-debug.log
 
 # Deployment
 .slugignore.bak
+
+# SAM Model Checkpoints (too large for git)
+models/
+*.pth
+*.pt
+*.onnx
