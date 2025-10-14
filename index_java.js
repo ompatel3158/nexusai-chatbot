@@ -309,6 +309,7 @@ const clearHistoryBtn = document.getElementById('clear-history-btn');
 const themeToggle = document.getElementById('theme-toggle');
 const jumpToLatest = document.getElementById('jump-to-latest');
 const generateImageBtn = document.getElementById('generate-image-btn');
+const segmentationBtn = document.getElementById('segmentation-btn');
 
 const renameInput = document.getElementById('rename-input');
 const cancelRenameBtn = document.getElementById('cancel-rename');
@@ -3220,6 +3221,10 @@ function setupEventListeners() {
     // Image generation button
     const imageGenBtn = document.getElementById('generate-image-btn');
     imageGenBtn?.addEventListener('click', openImageGenModal);
+    
+    // Segmentation button
+    const segmentBtn = document.getElementById('segmentation-btn');
+    segmentBtn?.addEventListener('click', performSegmentation);
 }
 
 // Populate model dropdown with available models
@@ -6206,6 +6211,128 @@ const themeManager = new ThemeManager();
 // Make functions globally available
 window.openImageModal = openImageModal;
 window.closeImageModal = closeImageModal;
+
+// Semantic Segmentation Function
+async function performSegmentation() {
+    console.log('🎯 Segmentation button clicked');
+    
+    // Check if a file is uploaded
+    if (!currentFile) {
+        alert('⚠️ Please upload an image first to perform segmentation.');
+        return;
+    }
+    
+    // Check if the uploaded file is an image
+    if (!currentFile.type.startsWith('image/')) {
+        alert('⚠️ Segmentation only works with images. Please upload an image file.');
+        return;
+    }
+    
+    // Show typing indicator
+    showTypingIndicator();
+    
+    try {
+        console.log('📤 Sending image for segmentation...');
+        
+        // Convert file to base64
+        const reader = new FileReader();
+        const base64Promise = new Promise((resolve, reject) => {
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+        });
+        reader.readAsDataURL(currentFile);
+        const base64Image = await base64Promise;
+        
+        // Call segmentation API
+        const response = await fetch(`${BACKEND_API_URL}/segmentation`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                image: base64Image,
+                model: 'nvidia/segformer-b0-finetuned-ade-512-512'
+            })
+        });
+        
+        const result = await response.json();
+        
+        hideTypingIndicator();
+        
+        if (result.success) {
+            console.log('✅ Segmentation completed successfully');
+            
+            // Create a beautiful response with the segmented image
+            const segmentedImageUrl = result.segmented_image;
+            const originalImageUrl = base64Image;
+            
+            const responseHtml = `
+                <div class="segmentation-result">
+                    <h3 class="text-lg font-semibold mb-3">🎯 Semantic Segmentation Result</h3>
+                    <p class="mb-3 text-sm text-gray-600 dark:text-gray-400">
+                        Processed with <strong>${result.model.split('/')[1]}</strong>
+                    </p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
+                        <div>
+                            <h4 class="text-sm font-medium mb-2">Original Image</h4>
+                            <img src="${originalImageUrl}" 
+                                 alt="Original" 
+                                 class="w-full rounded-lg shadow-lg cursor-pointer hover:opacity-90 transition-opacity"
+                                 onclick="window.openImageModal('${originalImageUrl}')"
+                                 crossorigin="anonymous"
+                                 referrerpolicy="no-referrer">
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-medium mb-2">Segmented Result</h4>
+                            <img src="${segmentedImageUrl}" 
+                                 alt="Segmented" 
+                                 class="w-full rounded-lg shadow-lg cursor-pointer hover:opacity-90 transition-opacity"
+                                 onclick="window.openImageModal('${segmentedImageUrl}')"
+                                 crossorigin="anonymous"
+                                 referrerpolicy="no-referrer">
+                        </div>
+                    </div>
+                    
+                    <p class="text-xs text-gray-500 dark:text-gray-500 mt-2">
+                        💡 <em>Click on images to view full size</em>
+                    </p>
+                </div>
+            `;
+            
+            // Add segmentation request message
+            addMessage(`🎯 Segment uploaded image: ${currentFile.name}`, 'user');
+            
+            // Add segmentation result
+            addMessage(responseHtml, 'assistant');
+            
+        } else if (response.status === 503) {
+            // Model is loading
+            console.log('⏳ Model is loading...');
+            const waitTime = result.estimated_time || 20;
+            addMessage(`🎯 Segment uploaded image: ${currentFile.name}`, 'user');
+            addMessage(
+                `⏳ The segmentation model is currently loading. Please wait about ${waitTime} seconds and try again.`, 
+                'assistant'
+            );
+        } else {
+            throw new Error(result.error || 'Segmentation failed');
+        }
+        
+    } catch (error) {
+        console.error('❌ Segmentation error:', error);
+        hideTypingIndicator();
+        
+        addMessage(`🎯 Segment uploaded image: ${currentFile.name}`, 'user');
+        addMessage(
+            `❌ Sorry, image segmentation failed: ${error.message}. Please make sure:\n` +
+            `1. The image is in a supported format (PNG, JPG, etc.)\n` +
+            `2. The backend server is running\n` +
+            `3. Try again in a few moments if the model is loading`,
+            'assistant'
+        );
+    }
+}
 
 // Image Generation Modal Functions
 function openImageGenModal() {

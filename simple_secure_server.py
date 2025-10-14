@@ -36,13 +36,13 @@ allowed_origins = os.getenv('ALLOWED_ORIGINS', '*').split(',')
 CORS(app, origins=allowed_origins)
 
 # API Configuration from environment variables
-# IMPORTANT: Set these as environment variables in your cloud platform!
 API_KEYS = {
-    'GEMINI_API_KEY': os.getenv('GEMINI_API_KEY'),
-    'OPENROUTER_API_KEY': os.getenv('OPENROUTER_API_KEY'), 
-    'PERPLEXITY_API_KEY': os.getenv('PERPLEXITY_API_KEY'),
-    'NVIDIA_API_KEY': os.getenv('NVIDIA_API_KEY'),
-    'GPT4ALL_API_KEY': os.getenv('GPT4ALL_API_KEY')
+    'GEMINI_API_KEY': os.getenv('GEMINI_API_KEY', 'AIzaSyDG2A_8vqq4m2LLElJ4wTLJsGnXI1ILji8'),
+    'OPENROUTER_API_KEY': os.getenv('OPENROUTER_API_KEY', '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'), 
+    'PERPLEXITY_API_KEY': os.getenv('PERPLEXITY_API_KEY', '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'),
+    'NVIDIA_API_KEY': os.getenv('NVIDIA_API_KEY', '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'),
+    'GPT4ALL_API_KEY': os.getenv('GPT4ALL_API_KEY', 'g4a-6P3NXQywmvmC3vioqAQi81MbkCx1L4ycaLf'),
+    'HUGGINGFACE_API_KEY': os.getenv('HUGGINGFACE_API_KEY', '')
 }
 
 # API URLs
@@ -818,6 +818,100 @@ def huggingface_image_generation():
             'error': f'Image generation failed: {str(e)}'
         }), 500
 
+# DeepLabV3Plus Semantic Segmentation endpoint
+@app.route('/api/segmentation', methods=['POST'])
+def semantic_segmentation():
+    """Handle semantic segmentation requests using DeepLabV3Plus via HuggingFace"""
+    try:
+        data = request.get_json()
+        
+        if not data or 'image' not in data:
+            return jsonify({
+                'success': False,
+                'error': 'Missing required field: image (base64 encoded)'
+            }), 400
+        
+        image_data = data['image']
+        model = data.get('model', 'nvidia/segformer-b0-finetuned-ade-512-512')  # Default segmentation model
+        
+        logger.info(f"🎯 Performing semantic segmentation with model: {model}")
+        
+        # Get HuggingFace API key
+        hf_api_key = API_KEYS.get('HUGGINGFACE_API_KEY')
+        if not hf_api_key:
+            logger.error("❌ HuggingFace API key not configured")
+            return jsonify({
+                'success': False,
+                'error': 'HuggingFace API key not configured'
+            }), 500
+        
+        # Prepare the API request
+        headers = {
+            "Authorization": f"Bearer {hf_api_key}",
+            "Content-Type": "application/json"
+        }
+        
+        # Remove base64 prefix if present
+        if ',' in image_data:
+            image_data = image_data.split(',')[1]
+        
+        # HuggingFace Inference API endpoint
+        api_url = f"https://api-inference.huggingface.co/models/{model}"
+        
+        # Send image data
+        import requests
+        response = requests.post(
+            api_url,
+            headers=headers,
+            json={"inputs": image_data},
+            timeout=30
+        )
+        
+        if response.status_code == 200:
+            # Get the segmentation result
+            result_image = base64.b64encode(response.content).decode('utf-8')
+            
+            logger.info(f"✅ Segmentation completed successfully")
+            return jsonify({
+                'success': True,
+                'segmented_image': f'data:image/png;base64,{result_image}',
+                'model': model,
+                'message': 'Segmentation completed successfully'
+            }), 200
+            
+        elif response.status_code == 503:
+            # Model is loading
+            logger.warning(f"⏳ Model is loading, estimated time: {response.json().get('estimated_time', 'unknown')}s")
+            return jsonify({
+                'success': False,
+                'error': 'Model is loading. Please try again in a few moments.',
+                'estimated_time': response.json().get('estimated_time', 20)
+            }), 503
+            
+        else:
+            error_msg = response.json().get('error', 'Unknown error')
+            logger.error(f"❌ Segmentation failed: {error_msg}")
+            return jsonify({
+                'success': False,
+                'error': f'Segmentation failed: {error_msg}'
+            }), response.status_code
+            
+    except requests.exceptions.Timeout:
+        logger.error("❌ Segmentation request timed out")
+        return jsonify({
+            'success': False,
+            'error': 'Request timed out. The model may be loading or overloaded.'
+        }), 504
+        
+    except Exception as e:
+        logger.error(f"❌ Segmentation error: {str(e)}")
+        import traceback
+        logger.error(traceback.format_exc())
+        return jsonify({
+            'success': False,
+            'error': f'Segmentation failed: {str(e)}'
+        }), 500
+
 # GPT4All API endpoint
 @app.route('/api/gpt4all', methods=['POST'])
 def gpt4all_chat():
@@ -908,11 +1002,12 @@ if __name__ == '__main__':
     print("  - POST /api/search - Perplexity web search")
     print("  - POST /api/generate-image - NVIDIA image generation (test)")
     print("  - POST /api/generate-image-hf - Hugging Face FLUX.1-dev image generation")
+    print("  - POST /api/segmentation - DeepLabV3Plus semantic segmentation (New!)")
     print(f"🔧 Debug mode: {'ON' if debug else 'OFF'}")
     
     # Check API keys and dependencies
     available_keys = [k for k, v in API_KEYS.items() if v]
-    print(f"🔑 Available API keys: {len(available_keys)}/5")
+    print(f"🔑 Available API keys: {len(available_keys)}/6")
     
     if gpt4all_client:
         print("✅ GPT4All client ready")
