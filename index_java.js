@@ -1313,10 +1313,10 @@ function selectBestModel(message) {
     console.log('🎯 Auto-selecting model based on message content...');
     const lowerMessage = message.toLowerCase();
     
-    // 📎 FILES ATTACHED - Send ALL files to GPT4All for better understanding
+    // 📎 FILES ATTACHED - Send ALL files to GPT-4.1 Mini (has vision support)
     if (currentFiles.length > 0) {
-        console.log('📎 AUTO-SELECT: gpt-4all - Files detected (images, documents, or any files)');
-        return 'gpt-4all'; // GPT4All handles ALL file types better than Gemini
+        console.log('📎 AUTO-SELECT: gpt-4.1-mini - Files detected (images, documents, or any files)');
+        return 'gpt-4.1-mini'; // GPT-4.1 Mini has vision support for all file types
     }
     
     // �🕒 TIME & REALTIME QUERIES - Use GPT-4.1 Mini + auto-enable web search
