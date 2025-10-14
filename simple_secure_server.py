@@ -874,11 +874,18 @@ def semantic_segmentation():
         model = data.get('model', 'nvidia/segformer-b0-finetuned-ade-512-512')
         
         # Import required libraries at the top of try block
-        import requests
-        import json
-        from PIL import Image
-        import numpy as np
-        from io import BytesIO
+        try:
+            import requests
+            import json
+            from PIL import Image
+            import numpy as np
+            from io import BytesIO
+        except ImportError as e:
+            logger.error(f"❌ Missing required library: {e}")
+            return jsonify({
+                'success': False,
+                'error': f'Server configuration error: {str(e)}. Please contact administrator.'
+            }), 500
         
         # Remove base64 prefix if present
         if ',' in image_data:
