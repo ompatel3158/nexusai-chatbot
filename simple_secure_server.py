@@ -821,7 +821,7 @@ def huggingface_image_generation():
 # DeepLabV3Plus Semantic Segmentation endpoint
 @app.route('/api/segmentation', methods=['POST'])
 def semantic_segmentation():
-    """Handle semantic segmentation requests using DeepLabV3Plus via HuggingFace"""
+    """Handle semantic segmentation requests with colored mask visualization"""
     try:
         data = request.get_json()
         
@@ -832,7 +832,7 @@ def semantic_segmentation():
             }), 400
         
         image_data = data['image']
-        model = data.get('model', 'nvidia/segformer-b0-finetuned-ade-512-512')  # Default segmentation model
+        model = data.get('model', 'nvidia/segformer-b0-finetuned-ade-512-512')
         
         logger.info(f"🎯 Performing semantic segmentation with model: {model}")
         
@@ -845,52 +845,163 @@ def semantic_segmentation():
                 'error': 'HuggingFace API key not configured'
             }), 500
         
-        # Prepare the API request
-        headers = {
-            "Authorization": f"Bearer {hf_api_key}",
-            "Content-Type": "application/json"
-        }
+        # Import required libraries
+        from PIL import Image
+        import numpy as np
+        import requests
+        from io import BytesIO
+        import json
         
         # Remove base64 prefix if present
         if ',' in image_data:
-            image_data = image_data.split(',')[1]
+            image_data_clean = image_data.split(',')[1]
+        else:
+            image_data_clean = image_data
         
-        # HuggingFace Inference API endpoint
+        # Decode the original image
+        original_img = Image.open(BytesIO(base64.b64decode(image_data_clean)))
+        original_img = original_img.convert('RGB')
+        
+        # Prepare the API request
+        headers = {
+            "Authorization": f"Bearer {hf_api_key}",
+        }
+        
+        # HuggingFace Inference API endpoint - send raw image bytes
         api_url = f"https://api-inference.huggingface.co/models/{model}"
         
+        # Convert image to bytes
+        img_byte_arr = BytesIO()
+        original_img.save(img_byte_arr, format='PNG')
+        img_byte_arr = img_byte_arr.getvalue()
+        
         # Send image data
-        import requests
         response = requests.post(
             api_url,
             headers=headers,
-            json={"inputs": image_data},
-            timeout=30
+            data=img_byte_arr,
+            timeout=60
         )
         
         if response.status_code == 200:
-            # Get the segmentation result
-            result_image = base64.b64encode(response.content).decode('utf-8')
+            # Parse segmentation response (JSON format)
+            result = response.json()
+            logger.info(f"📊 Segmentation response type: {type(result)}")
             
-            logger.info(f"✅ Segmentation completed successfully")
-            return jsonify({
-                'success': True,
-                'segmented_image': f'data:image/png;base64,{result_image}',
-                'model': model,
-                'message': 'Segmentation completed successfully'
-            }), 200
+            # Create colored segmentation mask
+            if isinstance(result, list) and len(result) > 0:
+                # Get image dimensions
+                width, height = original_img.size
+                
+                # Create a blank mask
+                colored_mask = Image.new('RGB', (width, height), (0, 0, 0))
+                mask_array = np.zeros((height, width, 3), dtype=np.uint8)
+                
+                # Define vibrant colors for different classes
+                colors = [
+                    (0, 119, 182),    # Water - Deep Blue
+                    (0, 180, 216),    # Sky - Light Blue
+                    (34, 139, 34),    # Vegetation - Green
+                    (255, 140, 0),    # Buildings - Orange
+                    (128, 128, 128),  # Roads - Gray
+                    (139, 69, 19),    # Ground - Brown
+                    (255, 215, 0),    # Sand - Gold
+                    (148, 0, 211),    # Vehicles - Purple
+                    (220, 20, 60),    # People - Crimson
+                    (255, 192, 203),  # Other - Pink
+                ]
+                
+                # Track detected classes
+                detected_classes = {}
+                
+                # Process each segmented region
+                for idx, segment in enumerate(result):
+                    if 'mask' in segment and 'label' in segment:
+                        label = segment['label']
+                        score = segment.get('score', 0)
+                        
+                        # Decode the mask (base64)
+                        mask_data = segment['mask']
+                        if isinstance(mask_data, str):
+                            # Remove data URL prefix if present
+                            if 'base64,' in mask_data:
+                                mask_data = mask_data.split('base64,')[1]
+                            mask_img = Image.open(BytesIO(base64.b64decode(mask_data)))
+                        else:
+                            continue
+                        
+                        # Resize mask to original image size
+                        mask_img = mask_img.resize((width, height), Image.LANCZOS)
+                        mask_np = np.array(mask_img)
+                        
+                        # Choose color based on label
+                        color = colors[idx % len(colors)]
+                        
+                        # Apply colored mask where mask is white/active
+                        if len(mask_np.shape) == 2:  # Grayscale mask
+                            mask_bool = mask_np > 128
+                        else:  # RGB mask
+                            mask_bool = mask_np[:, :, 0] > 128
+                        
+                        # Apply color to mask
+                        for c in range(3):
+                            mask_array[:, :, c][mask_bool] = color[c]
+                        
+                        # Track this class
+                        detected_classes[label] = {
+                            'color': color,
+                            'score': score
+                        }
+                        
+                        logger.info(f"  ✓ {label}: {score:.2f} (color: RGB{color})")
+                
+                # Convert numpy array to PIL Image
+                colored_mask = Image.fromarray(mask_array)
+                
+                # Create overlay: blend original image with colored mask
+                overlay = Image.blend(original_img, colored_mask, alpha=0.5)
+                
+                # Convert to base64
+                buffered = BytesIO()
+                overlay.save(buffered, format="PNG")
+                overlay_base64 = base64.b64encode(buffered.getvalue()).decode('utf-8')
+                
+                # Also create pure mask
+                buffered_mask = BytesIO()
+                colored_mask.save(buffered_mask, format="PNG")
+                mask_base64 = base64.b64encode(buffered_mask.getvalue()).decode('utf-8')
+                
+                logger.info(f"✅ Segmentation completed with {len(detected_classes)} classes")
+                
+                return jsonify({
+                    'success': True,
+                    'segmented_image': f'data:image/png;base64,{overlay_base64}',
+                    'mask_only': f'data:image/png;base64,{mask_base64}',
+                    'model': model,
+                    'detected_classes': detected_classes,
+                    'message': f'Segmentation completed with {len(detected_classes)} classes'
+                }), 200
+            
+            else:
+                logger.error(f"❌ Unexpected response format: {result}")
+                return jsonify({
+                    'success': False,
+                    'error': 'Unexpected segmentation response format'
+                }), 500
             
         elif response.status_code == 503:
             # Model is loading
-            logger.warning(f"⏳ Model is loading, estimated time: {response.json().get('estimated_time', 'unknown')}s")
+            error_data = response.json()
+            logger.warning(f"⏳ Model is loading, estimated time: {error_data.get('estimated_time', 'unknown')}s")
             return jsonify({
                 'success': False,
                 'error': 'Model is loading. Please try again in a few moments.',
-                'estimated_time': response.json().get('estimated_time', 20)
+                'estimated_time': error_data.get('estimated_time', 20)
             }), 503
             
         else:
-            error_msg = response.json().get('error', 'Unknown error')
-            logger.error(f"❌ Segmentation failed: {error_msg}")
+            error_msg = response.text
+            logger.error(f"❌ Segmentation failed ({response.status_code}): {error_msg}")
             return jsonify({
                 'success': False,
                 'error': f'Segmentation failed: {error_msg}'

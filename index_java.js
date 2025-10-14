@@ -6261,41 +6261,78 @@ async function performSegmentation() {
         
         if (result.success) {
             console.log('✅ Segmentation completed successfully');
+            console.log('📊 Detected classes:', result.detected_classes);
             
             // Create a beautiful response with the segmented image
-            const segmentedImageUrl = result.segmented_image;
+            const overlayImageUrl = result.segmented_image;
+            const maskOnlyUrl = result.mask_only;
             const originalImageUrl = base64Image;
+            const detectedClasses = result.detected_classes || {};
+            
+            // Build legend HTML
+            let legendHtml = '';
+            if (Object.keys(detectedClasses).length > 0) {
+                legendHtml = '<div class="mt-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">';
+                legendHtml += '<h4 class="text-sm font-semibold mb-2">🎨 Detected Classes</h4>';
+                legendHtml += '<div class="grid grid-cols-2 md:grid-cols-3 gap-2">';
+                
+                for (const [label, info] of Object.entries(detectedClasses)) {
+                    const [r, g, b] = info.color;
+                    const score = (info.score * 100).toFixed(0);
+                    legendHtml += `
+                        <div class="flex items-center gap-2">
+                            <div class="w-4 h-4 rounded" style="background-color: rgb(${r}, ${g}, ${b});"></div>
+                            <span class="text-xs font-medium">${label}</span>
+                            <span class="text-xs text-gray-500">${score}%</span>
+                        </div>
+                    `;
+                }
+                
+                legendHtml += '</div></div>';
+            }
             
             const responseHtml = `
                 <div class="segmentation-result">
                     <h3 class="text-lg font-semibold mb-3">🎯 Semantic Segmentation Result</h3>
                     <p class="mb-3 text-sm text-gray-600 dark:text-gray-400">
-                        Processed with <strong>${result.model.split('/')[1]}</strong>
+                        Processed with <strong>${result.model.split('/')[1]}</strong> • 
+                        <span class="text-green-600 dark:text-green-400">${Object.keys(detectedClasses).length} classes detected</span>
                     </p>
                     
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-3">
                         <div>
-                            <h4 class="text-sm font-medium mb-2">Original Image</h4>
+                            <h4 class="text-sm font-medium mb-2">📷 Original Image</h4>
                             <img src="${originalImageUrl}" 
                                  alt="Original" 
-                                 class="w-full rounded-lg shadow-lg cursor-pointer hover:opacity-90 transition-opacity"
+                                 class="w-full rounded-lg shadow-lg cursor-pointer hover:opacity-90 transition-opacity border-2 border-gray-200 dark:border-gray-700"
                                  onclick="window.openImageModal('${originalImageUrl}')"
                                  crossorigin="anonymous"
                                  referrerpolicy="no-referrer">
                         </div>
                         <div>
-                            <h4 class="text-sm font-medium mb-2">Segmented Result</h4>
-                            <img src="${segmentedImageUrl}" 
-                                 alt="Segmented" 
-                                 class="w-full rounded-lg shadow-lg cursor-pointer hover:opacity-90 transition-opacity"
-                                 onclick="window.openImageModal('${segmentedImageUrl}')"
+                            <h4 class="text-sm font-medium mb-2">🎨 Color Mask</h4>
+                            <img src="${maskOnlyUrl}" 
+                                 alt="Color Mask" 
+                                 class="w-full rounded-lg shadow-lg cursor-pointer hover:opacity-90 transition-opacity border-2 border-blue-300 dark:border-blue-700"
+                                 onclick="window.openImageModal('${maskOnlyUrl}')"
+                                 crossorigin="anonymous"
+                                 referrerpolicy="no-referrer">
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-medium mb-2">🖼️ Overlay</h4>
+                            <img src="${overlayImageUrl}" 
+                                 alt="Overlay" 
+                                 class="w-full rounded-lg shadow-lg cursor-pointer hover:opacity-90 transition-opacity border-2 border-green-300 dark:border-green-700"
+                                 onclick="window.openImageModal('${overlayImageUrl}')"
                                  crossorigin="anonymous"
                                  referrerpolicy="no-referrer">
                         </div>
                     </div>
                     
-                    <p class="text-xs text-gray-500 dark:text-gray-500 mt-2">
-                        💡 <em>Click on images to view full size</em>
+                    ${legendHtml}
+                    
+                    <p class="text-xs text-gray-500 dark:text-gray-500 mt-3">
+                        💡 <em>Click on images to view full size • Color Mask shows pure segmentation • Overlay blends with original</em>
                     </p>
                 </div>
             `;

@@ -10,17 +10,34 @@ Added semantic segmentation capability using DeepLabV3Plus-style models via Hugg
    - Accepts base64 encoded images
    - Uses HuggingFace Inference API
    - Default model: `nvidia/segformer-b0-finetuned-ade-512-512`
-   - Returns segmented image as base64
+   - **Creates colored segmentation masks** with vibrant colors
+   - Returns THREE images:
+     - Original image
+     - Pure color mask (each class = different color)
+     - Overlay (50% blend of original + mask)
 
-2. **API Key Configuration**
+2. **Smart Color Mapping**
+   - Water → Deep Blue `rgb(0, 119, 182)`
+   - Sky → Light Blue `rgb(0, 180, 216)`
+   - Vegetation → Green `rgb(34, 139, 34)`
+   - Buildings → Orange `rgb(255, 140, 0)`
+   - Roads → Gray `rgb(128, 128, 128)`
+   - And more vibrant colors for each class
+
+3. **Class Detection & Legend**
+   - Detects all segmented classes
+   - Returns class names with colors
+   - Confidence scores for each class
+
+4. **API Key Configuration**
    - Added `HUGGINGFACE_API_KEY` to environment variables
    - Updated API key count from 5 to 6
 
-3. **Error Handling**
+5. **Error Handling**
    - Model loading detection (503 status)
-   - Timeout handling (30 seconds)
+   - Timeout handling (60 seconds)
    - Credit exhaustion detection
-   - Detailed error logging
+   - Detailed error logging with PIL/numpy processing
 
 ### Frontend (`index_modern.html` + `index_java.js`)
 1. **New UI Button**: "🎯 Segment"
@@ -31,14 +48,21 @@ Added semantic segmentation capability using DeepLabV3Plus-style models via Hugg
 2. **Segmentation Function**: `performSegmentation()`
    - Converts uploaded file to base64
    - Sends to backend API
-   - Displays results in a beautiful grid layout
-   - Shows original image vs segmented result
+   - Displays results in a beautiful 3-column grid layout
+   - Shows original, color mask, and overlay
    - Clickable images for full-size view
 
 3. **Result Display**
-   - Side-by-side comparison (original vs segmented)
+   - **3-column comparison**:
+     - 📷 Original Image
+     - 🎨 Color Mask (pure segmentation)
+     - 🖼️ Overlay (blended view)
+   - **Color Legend** showing:
+     - Each detected class
+     - Color swatch for each class
+     - Confidence percentage
    - Responsive grid layout
-   - Model name shown
+   - Model name and class count displayed
    - Interactive image modal support
 
 ## How to Use
@@ -116,8 +140,23 @@ model: 'facebook/detr-resnet-50-panoptic'  // Panoptic segmentation
 {
   "success": true,
   "segmented_image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUg...",
+  "mask_only": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUg...",
   "model": "nvidia/segformer-b0-finetuned-ade-512-512",
-  "message": "Segmentation completed successfully"
+  "detected_classes": {
+    "water": {
+      "color": [0, 119, 182],
+      "score": 0.95
+    },
+    "building": {
+      "color": [255, 140, 0],
+      "score": 0.87
+    },
+    "vegetation": {
+      "color": [34, 139, 34],
+      "score": 0.82
+    }
+  },
+  "message": "Segmentation completed with 3 classes"
 }
 ```
 
