@@ -6053,9 +6053,18 @@ function openImageModal(imageUrl, imageName) {
     const modalImage = document.getElementById('modal-image');
     const modalImageName = document.getElementById('modal-image-name');
     
+    // Safety check for modal elements
+    if (!modal || !modalImage) {
+        console.log('📷 Image modal elements not found - opening image in new tab');
+        window.open(imageUrl, '_blank');
+        return;
+    }
+    
     modalImage.src = imageUrl;
-    modalImage.alt = imageName;
-    modalImageName.textContent = imageName;
+    modalImage.alt = imageName || 'Image';
+    if (modalImageName) {
+        modalImageName.textContent = imageName || 'Image';
+    }
     
     // Use animation manager if available
     if (window.animationManager) {
