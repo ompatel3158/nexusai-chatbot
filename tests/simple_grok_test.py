@@ -10,7 +10,7 @@ def create_grok_client():
     """Create and return a configured OpenAI client for Grok via OpenRouter"""
     return OpenAI(
         base_url="https://openrouter.ai/api/v1",
-        api_key="your api key",
+        api_key="key here",
     )
 
 def ask_grok(question, client=None):

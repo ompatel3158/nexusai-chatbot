@@ -37,11 +37,11 @@ CORS(app, origins=allowed_origins)
 
 # API Configuration from environment variables
 API_KEYS = {
-    'GEMINI_API_KEY': os.getenv('GEMINI_API_KEY', 'your api key'),
-    'OPENROUTER_API_KEY': os.getenv('OPENROUTER_API_KEY', 'your api key'), 
-    'PERPLEXITY_API_KEY': os.getenv('PERPLEXITY_API_KEY', 'your api key'),
-    'NVIDIA_API_KEY': os.getenv('NVIDIA_API_KEY', 'your api key'),
-    'GPT4ALL_API_KEY': os.getenv('GPT4ALL_API_KEY', 'your api key'),
+    'GEMINI_API_KEY': os.getenv('GEMINI_API_KEY', 'key here'),
+    'OPENROUTER_API_KEY': os.getenv('OPENROUTER_API_KEY', 'key here'), 
+    'PERPLEXITY_API_KEY': os.getenv('PERPLEXITY_API_KEY', 'key here'),
+    'NVIDIA_API_KEY': os.getenv('NVIDIA_API_KEY', 'key here'),
+    'GPT4ALL_API_KEY': os.getenv('GPT4ALL_API_KEY', 'key here'),
     'HUGGINGFACE_API_KEY': os.getenv('HUGGINGFACE_API_KEY', '')
 }
 

@@ -17,13 +17,13 @@ import {
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
-  piKey: "your api key",
-  authDomain: "chat-bot-ssip.firebaseapp.com",
-  projectId: "chat-bot-ssip",
-  storageBucket: "chat-bot-ssip.firebasestorage.app",
-  messagingSenderId: "52548020388",
-  appId: "1:52548020388:web:1eb0134cecd45881f39e31",
-  measurementId: "G-78EYJBDFF9"
+  piKey: "key here",
+  authDomain: "your-domain-here.firebaseapp.com",
+  projectId: "your-project-id-here",
+  storageBucket: "your-storage-bucket-here.firebasestorage.app",
+  messagingSenderId: "your-sender-id-here",
+  appId: "your-app-id-here",
+  measurementId: "your-measurement-id-here"
 };
 
 // Initialize Firebase

@@ -14,7 +14,7 @@ def test_grok_text_completion():
     # Initialize OpenAI client with OpenRouter
     client = OpenAI(
         base_url="https://openrouter.ai/api/v1",
-        api_key="your api key",  # Your existing API key
+        api_key="key here",  # Your existing API key
     )
 
     try:
@@ -51,7 +51,7 @@ def test_grok_image_analysis():
     
     client = OpenAI(
         base_url="https://openrouter.ai/api/v1",
-        api_key="your api key",
+        api_key="key here",
     )
 
     try:
@@ -99,7 +99,7 @@ def test_grok_reasoning():
     
     client = OpenAI(
         base_url="https://openrouter.ai/api/v1",
-        api_key="your api key",
+        api_key="key here",
     )
 
     try:
@@ -136,7 +136,7 @@ def interactive_grok_chat():
     
     client = OpenAI(
         base_url="https://openrouter.ai/api/v1",
-        api_key="your api key",
+        api_key="key here",
     )
 
     print("💬 Interactive Grok Chat (type 'quit' to exit)")
