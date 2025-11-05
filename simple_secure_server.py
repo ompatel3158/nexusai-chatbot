@@ -37,11 +37,11 @@ CORS(app, origins=allowed_origins)
 
 # API Configuration from environment variables
 API_KEYS = {
-    'GEMINI_API_KEY': os.getenv('GEMINI_API_KEY', 'AIzaSyDG2A_8vqq4m2LLElJ4wTLJsGnXI1ILji8'),
-    'OPENROUTER_API_KEY': os.getenv('OPENROUTER_API_KEY', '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'), 
-    'PERPLEXITY_API_KEY': os.getenv('PERPLEXITY_API_KEY', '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'),
-    'NVIDIA_API_KEY': os.getenv('NVIDIA_API_KEY', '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'),
-    'GPT4ALL_API_KEY': os.getenv('GPT4ALL_API_KEY', 'g4a-6P3NXQywmvmC3vioqAQi81MbkCx1L4ycaLf'),
+    'GEMINI_API_KEY': os.getenv('GEMINI_API_KEY', 'key here'),
+    'OPENROUTER_API_KEY': os.getenv('OPENROUTER_API_KEY', 'key here'), 
+    'PERPLEXITY_API_KEY': os.getenv('PERPLEXITY_API_KEY', 'key here'),
+    'NVIDIA_API_KEY': os.getenv('NVIDIA_API_KEY', 'key here'),
+    'GPT4ALL_API_KEY': os.getenv('GPT4ALL_API_KEY', 'key here'),
     'HUGGINGFACE_API_KEY': os.getenv('HUGGINGFACE_API_KEY', '')
 }
 
