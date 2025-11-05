@@ -17,7 +17,7 @@ import {
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
-  piKey: "AIzaSyCoHNvI83ODZmkcgnsZYN1FHvVnX7_Zz-U",
+  piKey: "your api key",
   authDomain: "chat-bot-ssip.firebaseapp.com",
   projectId: "chat-bot-ssip",
   storageBucket: "chat-bot-ssip.firebasestorage.app",

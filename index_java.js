@@ -8,7 +8,7 @@ console.log('✅ All modules loaded successfully');
 
 // Firebase Configuration
 const firebaseConfig = {
-    apiKey: "AIzaSyCoHNvI83ODZmkcgnsZYN1FHvVnX7_Zz-U",
+    apiKey: "your api key",
     authDomain: "chat-bot-ssip.firebaseapp.com",
     projectId: "chat-bot-ssip",
     storageBucket: "chat-bot-ssip.firebasestorage.app",
@@ -71,7 +71,7 @@ const BACKEND_API_URL = 'https://nexusai-chatbot-69eh.onrender.com/api';
 const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
 const PERPLEXITY_BASE_URL = 'https://api.perplexity.ai/chat/completions';
 const GPT4ALL_BASE_URL = 'https://api.gpt4-all.xyz/v1';
-const GPT4ALL_API_KEY = 'g4a-6P3NXQywmvmC3vioqAQi81MbkCx1L4ycaLf';
+const GPT4ALL_API_KEY = 'your api key';
 
 // All API keys are now securely stored on the backend server
 // No more exposed keys in client-side code! 🔒
